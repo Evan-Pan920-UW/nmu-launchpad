@@ -5,6 +5,10 @@ UW INFO 492 Team 8 — NMU Launchpad
 
 React + Vite + TypeScript with plain CSS. Frontend code lives in `frontend/`; backend implementation is not prescribed.
 
+### Try the online demo
+
+[Open NMU Launchpad](https://nmu-launchpad.vercel.app/). No local setup is required to try the demo. Each visitor has independent, in-memory sample data; changes are not shared and refresh resets the session. Airtable, sign-in, Google Drive and email are not connected.
+
 ### Get the demo code
 
 Accept the GitHub repository invitation first. Install Git and Node.js 22.12+ (Node 24 recommended). In Terminal (macOS/Linux) or PowerShell (Windows), open a folder where you keep projects, then run:
@@ -40,7 +44,20 @@ npm run build
 npm test
 ```
 
-Vercel: import this repository, set Root Directory to `frontend`, Framework to Vite, Build Command to `npm run build`, and Output Directory to `dist`. Deployment has not been performed.
+### Deployment
+
+The demo is deployed on Vercel at [nmu-launchpad.vercel.app](https://nmu-launchpad.vercel.app/).
+
+| Setting | Value |
+| --- | --- |
+| Production branch | `team8/launchpad-demo` |
+| Root Directory | `frontend` |
+| Framework | Vite |
+| Build Command | `npm run build` |
+| Output Directory | `dist` |
+| Node.js | 24.x |
+
+Pushes to `team8/launchpad-demo` trigger production deployment for this demo project (unless skipped because frontend files are unchanged). `main` has not been merged with the demo branch. If the team later moves the demo to `main`, update Vercel's production branch and the setup commands above together.
 
 ### Walkthrough
 
