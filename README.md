@@ -5,17 +5,35 @@ UW INFO 492 Team 8 — NMU Launchpad
 
 React + Vite + TypeScript with plain CSS. Frontend code lives in `frontend/`; backend implementation is not prescribed.
 
-### Run on a Mac
+### Get the demo code
 
-Install Node.js 22.12+ (Node 24 recommended), then in Terminal:
+Accept the GitHub repository invitation first. Install Git and Node.js 22.12+ (Node 24 recommended). In Terminal (macOS/Linux) or PowerShell (Windows), open a folder where you keep projects, then run:
 
 ```sh
-cd "/Users/yicenpan/Documents/ChatGPT/INFO 492/nmu-launchpad/frontend"
+git clone --branch team8/launchpad-demo https://github.com/Evan-Pan920-UW/nmu-launchpad.git
+cd nmu-launchpad/frontend
 npm ci
 npm run dev
 ```
 
-Open the local URL printed in Terminal. Stop with Control+C. Teammates should substitute their own local repository path.
+All paths above are relative to your chosen folder; no particular username or Mac directory is required. Open the local URL printed in Terminal (usually `http://127.0.0.1:5173`). Stop with Control+C. The local URL works only on the computer running the server.
+
+If you already cloned the repository, open a terminal in its root folder instead:
+
+```sh
+git fetch origin
+git switch team8/launchpad-demo
+git pull --ff-only
+cd frontend
+npm ci
+npm run dev
+```
+
+Commit or stash any of your own changes before switching branches. In GitHub Desktop, the equivalent is Fetch origin → choose `team8/launchpad-demo` under Current Branch → Pull origin. Then open the repository folder in your editor or terminal.
+
+### Build and verify
+
+Run these from `frontend/`:
 
 ```sh
 npm run build
@@ -27,7 +45,7 @@ Vercel: import this repository, set Root Directory to `frontend`, Framework to V
 ### Walkthrough
 
 1. Open My Tasks, open a task, change its status and save. Return to the list. Completed tasks move to the Completed tab.
-2. Dashboard → Create program. Enter name, location, Day 1 and site type.
+2. All Projects → Create program. Enter name, location, Day 1 and site type.
 3. Preview the timeline. For May 3, 2027, the dates are Mar 8, Mar 22, Apr 5 and Apr 26. Go back and change Day 1 to verify the dates shift.
 4. Create the program. It appears on Dashboard. Open My Tasks (automatically filtered to the newly created program), open a generated task as Maya, save its status, and return to verify it. Choose Program: All to see all programs again.
 
