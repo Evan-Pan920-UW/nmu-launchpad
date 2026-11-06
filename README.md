@@ -1,77 +1,25 @@
-# nmu-launchpad
-UW INFO 492 Team 8 — NMU Launchpad
+# NMU Launchpad
+UW INFO 492 · Team 8
 
-## Frontend mock demo
+## Try the demo
 
-React + Vite + TypeScript with plain CSS. Frontend code lives in `frontend/`; backend implementation is not prescribed.
+[Open the online demo](https://nmu-launchpad.vercel.app/) — no installation or login required.
 
-### Try the online demo
+## What to try
 
-[Open NMU Launchpad](https://nmu-launchpad.vercel.app/). No local setup is required to try the demo. Each visitor has independent, in-memory sample data; changes are not shared and refresh resets the session. Airtable, sign-in, Google Drive and email are not connected.
+1. Open **All Projects → Create program**. Enter a name, location, Day 1 and site type.
+2. Preview the generated timeline. Change Day 1 and check that task deadlines move with it.
+3. Create the program and find it on **Dashboard**.
+4. Open a generated task from **My Tasks**, change its status and save.
+5. Return to My Tasks to check the update. Completed tasks appear in the **Completed** tab.
 
-### Get the demo code
+## Feedback
 
-Accept the GitHub repository invitation first. Install Git and Node.js 22.12+ (Node 24 recommended). In Terminal (macOS/Linux) or PowerShell (Windows), open a folder where you keep projects, then run:
+- Is the create-program and task-update flow clear?
+- On Dashboard, would you rather see tasks needing your attention or an overview of active programs first? Why?
 
-```sh
-git clone --branch team8/launchpad-demo https://github.com/Evan-Pan920-UW/nmu-launchpad.git
-cd nmu-launchpad/frontend
-npm ci
-npm run dev
-```
+## Current limits
 
-All paths above are relative to your chosen folder; no particular username or Mac directory is required. Open the local URL printed in Terminal (usually `http://127.0.0.1:5173`). Stop with Control+C. The local URL works only on the computer running the server.
+This is a mock demo with fictional data. Each visitor has an independent session; refresh resets changes. Airtable, real sign-in, Google Drive and email are not connected.
 
-If you already cloned the repository, open a terminal in its root folder instead:
-
-```sh
-git fetch origin
-git switch team8/launchpad-demo
-git pull --ff-only
-cd frontend
-npm ci
-npm run dev
-```
-
-Commit or stash any of your own changes before switching branches. In GitHub Desktop, the equivalent is Fetch origin → choose `team8/launchpad-demo` under Current Branch → Pull origin. Then open the repository folder in your editor or terminal.
-
-### Build and verify
-
-Run these from `frontend/`:
-
-```sh
-npm run build
-npm test
-```
-
-### Deployment
-
-The demo is deployed on Vercel at [nmu-launchpad.vercel.app](https://nmu-launchpad.vercel.app/).
-
-| Setting | Value |
-| --- | --- |
-| Production branch | `team8/launchpad-demo` |
-| Root Directory | `frontend` |
-| Framework | Vite |
-| Build Command | `npm run build` |
-| Output Directory | `dist` |
-| Node.js | 24.x |
-
-Pushes to `team8/launchpad-demo` trigger production deployment for this demo project (unless skipped because frontend files are unchanged). `main` has not been merged with the demo branch. If the team later moves the demo to `main`, update Vercel's production branch and the setup commands above together.
-
-### Walkthrough
-
-1. Open My Tasks, open a task, change its status and save. Return to the list. Completed tasks move to the Completed tab.
-2. All Projects → Create program. Enter name, location, Day 1 and site type.
-3. Preview the timeline. For May 3, 2027, the dates are Mar 8, Mar 22, Apr 5 and Apr 26. Go back and change Day 1 to verify the dates shift.
-4. Create the program. It appears on Dashboard. Open My Tasks (automatically filtered to the newly created program), open a generated task as Maya, save its status, and return to verify it. Choose Program: All to see all programs again.
-
-The dashboard includes the requested discussion prompt about prioritizing tasks versus programs.
-
-### Scope and references
-
-UI now follows NMU Onboarding UI file `pU9AJiQuRZdRCmeUOkpoC4`: My Tasks `3:205`, Task Detail `3:375`, Create Program `3:924`, Review Timeline `3:708`, Dashboard `2:2`. It replaces the initial grayscale Platform UX/UI reference. Shared CSS provides the teal navigation, rounded cards, status colors and responsive layout; original Figma icons are stored in `frontend/public/assets/figma/`. All records are fictional. The sample template spreadsheet, proposal and RFP were not available during implementation, so this is not a validated final task template.
-
-Demo differences from Figma: dynamic counts, one consistent sample owner, four sample tasks, clearly labeled mock data, and unavailable navigation disabled. Admin, history, blocker automation, actual reminders and Drive access are outside this demo. No real authentication or permission enforcement exists; owner checks are only a mock behavior. Refresh resets all changes. The walkthrough uses a fixed Mar 1, 2027 reference date for reproducible overdue states.
-
-See [backend handoff](docs/backend-handoff.md) for provisional payloads and integration decisions.
+For developers: [setup, testing and deployment](docs/development.md) · [backend handoff](docs/backend-handoff.md).
