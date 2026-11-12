@@ -7,7 +7,8 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node --experimental-strip-types --test src/data/demo.test.ts"
+    "test": "node --experimental-strip-types --test src/data/demo.test.ts",
+    "airtable:setup": "node --experimental-strip-types --env-file=.env.local scripts/setup-airtable.ts"
   },
   "dependencies": { "react": "^19.2.0", "react-dom": "^19.2.0", "@fontsource/inter": "^5.2.0" },
   "devDependencies": { "typescript": "^5.9.0", "vite": "^7.2.0", "@types/react": "^19.2.0", "@types/react-dom": "^19.2.0", "@types/node": "^24.0.0" }

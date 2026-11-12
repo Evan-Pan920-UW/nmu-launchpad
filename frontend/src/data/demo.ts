@@ -61,5 +61,22 @@ export function createDemoRepository() {
     },
   };
 }
-// Replace this adapter with backend calls later; pages never mutate seed records.
-export const repository = createDemoRepository();
+async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`/api/${path}`, { ...init, headers: { 'Content-Type': 'application/json' } });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error ?? `Request failed (${res.status}).`);
+  return body as T;
+}
+// Same methods as the demo repository, backed by the server's Airtable routes (server/api.ts).
+export function createApiRepository() {
+  return {
+    listPrograms: () => api<Program[]>('programs'),
+    listTasks: (ownerId?: string) => api<Task[]>(ownerId ? `tasks?ownerId=${encodeURIComponent(ownerId)}` : 'tasks'),
+    getTask: (id: string) => api<Task>(`tasks/${encodeURIComponent(id)}`),
+    createProgram: (input: ProgramInput) => api<{ program: Program; tasks: Task[] }>('programs', { method: 'POST', body: JSON.stringify(input) }),
+    updateTaskStatus: (id: string, status: Status, actorId: string, note = '') => api<Task>(`tasks/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ status, actorId, note }) }),
+  };
+}
+// VITE_DATA_SOURCE=airtable switches to the backend; anything else keeps the in-memory mock. Pages never mutate seed records.
+export const dataSource = import.meta.env?.VITE_DATA_SOURCE === 'airtable' ? 'airtable' : 'mock';
+export const repository = dataSource === 'airtable' ? createApiRepository() : createDemoRepository();
