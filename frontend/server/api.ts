@@ -8,6 +8,7 @@ export async function handleApi(request: Request, env: AirtableEnv): Promise<Res
     const url = new URL(request.url);
     const [resource, id, ...rest] = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean);
     const method = request.method;
+    if (resource === 'programs' && id === 'preview' && !rest.length && method === 'POST') return Response.json(await repo.previewProgram(await request.json()));
     if (resource === 'programs' && !id) {
       if (method === 'GET') return Response.json(await repo.listPrograms());
       if (method === 'POST') return Response.json(await repo.createProgram(await request.json()), { status: 201 });
