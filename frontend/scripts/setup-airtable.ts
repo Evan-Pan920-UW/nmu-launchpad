@@ -1,7 +1,10 @@
 // Creates NMU's project-management tables in an existing Airtable base and seeds sample templates, roles and users.
-// Mirrors the structure of NMU's sample base (Template List, Roles, Users, Steps, Region, Site, Session, Work).
+// Mirrors the structure of NMU's sample base (Template List, Roles, Users, Steps, Region, Site, Session, Work),
+// plus the app's workspace tables (Blockers, History, Program Notes, Notification Rules, Workspace Settings).
 // Safe to re-run: existing tables and fields are kept, and seeding is skipped for tables that already have records.
 // Usage (from frontend/): npm run airtable:setup  — reads AIRTABLE_TOKEN and AIRTABLE_BASE_ID from .env.local.
+import { createWorkspaceState } from '../src/data/workspace.ts';
+
 type Field = { name: string; type: string; options?: Record<string, unknown> };
 type Table = { id: string; name: string; fields: Field[] };
 type AirtableRecord = { id: string; fields: Record<string, unknown> };
@@ -19,6 +22,8 @@ async function airtable(path: string, method = 'GET', body?: unknown) {
 }
 
 const usDate = { dateFormat: { name: 'us' } };
+const timestamp = { dateFormat: { name: 'iso' }, timeFormat: { name: '24hour' }, timeZone: 'America/Los_Angeles' };
+const checkbox = { icon: 'check', color: 'greenBright' };
 const choices = (...names: string[]) => ({ choices: names.map(name => ({ name })) });
 const link = (table: Table) => ({ linkedTableId: table.id });
 const existing: Table[] = (await airtable(`meta/bases/${baseId}/tables`)).tables;
@@ -65,6 +70,8 @@ const steps = await ensureTable('Steps', [
 ]);
 // Field name keeps NMU's spelling so the app can later point at their real base.
 await ensureField(steps, { name: 'Dependancies', type: 'multipleRecordLinks', options: link(steps) });
+await ensureField(steps, { name: 'Document URL', type: 'url' });
+await ensureField(templates, { name: 'Version', type: 'number', options: { precision: 0 } });
 const regions = await ensureTable('Region', [{ name: 'Name', type: 'singleLineText' }]);
 // Template on Site is added: NMU's sample does not show how a site picks its task set.
 const sites = await ensureTable('Site', [
@@ -82,7 +89,7 @@ const sessions = await ensureTable('Session', [
   { name: 'Site', type: 'multipleRecordLinks', options: link(sites) },
   { name: 'Status', type: 'singleSelect', options: choices('Planned', 'Active', 'Completed') },
 ]);
-await ensureTable('Work', [
+const work = await ensureTable('Work', [
   { name: 'Unique', type: 'singleLineText' },
   { name: 'Steps', type: 'multipleRecordLinks', options: link(steps) },
   { name: 'Session', type: 'multipleRecordLinks', options: link(sessions) },
@@ -91,6 +98,47 @@ await ensureTable('Work', [
   { name: 'Status', type: 'singleSelect', options: choices('Not Started', 'In Progress', 'Completed', 'Blocked') },
   { name: 'Assignee', type: 'multipleRecordLinks', options: link(users) },
   { name: 'Notes', type: 'multilineText' },
+]);
+// Per-program prerequisites, copied from the steps when a program is created so they can be edited per task.
+await ensureField(work, { name: 'Dependancies', type: 'multipleRecordLinks', options: link(work) });
+// Tasks shared with an external partner.
+await ensureField(users, { name: 'Shared Tasks', type: 'multipleRecordLinks', options: link(work) });
+await ensureTable('Blockers', [
+  { name: 'Reason', type: 'singleLineText' },
+  { name: 'Work', type: 'multipleRecordLinks', options: link(work) },
+  { name: 'Details', type: 'multilineText' },
+  { name: 'Reported At', type: 'dateTime', options: timestamp },
+  { name: 'Reported By', type: 'email' },
+  { name: 'Resolved At', type: 'dateTime', options: timestamp },
+  { name: 'Resolution', type: 'multilineText' },
+  { name: 'Supporting URL', type: 'url' },
+]);
+// Per-project history: every status, blocker, assignment, note and settings change.
+await ensureTable('History', [
+  { name: 'Event', type: 'singleLineText' },
+  { name: 'At', type: 'dateTime', options: timestamp },
+  { name: 'Person', type: 'singleLineText' },
+  { name: 'Session', type: 'multipleRecordLinks', options: link(sessions) },
+  { name: 'Work', type: 'multipleRecordLinks', options: link(work) },
+  { name: 'Detail', type: 'multilineText' },
+]);
+await ensureTable('Program Notes', [
+  { name: 'Note', type: 'multilineText' },
+  { name: 'Session', type: 'multipleRecordLinks', options: link(sessions) },
+  { name: 'Person', type: 'singleLineText' },
+  { name: 'At', type: 'dateTime', options: timestamp },
+]);
+const rules = await ensureTable('Notification Rules', [
+  { name: 'Event', type: 'singleLineText' },
+  { name: 'Email', type: 'checkbox', options: checkbox },
+  { name: 'In App', type: 'checkbox', options: checkbox },
+  { name: 'Recipient', type: 'singleLineText' },
+  { name: 'Order', type: 'number', options: { precision: 0 } },
+]);
+const workspaceSettings = await ensureTable('Workspace Settings', [
+  { name: 'Name', type: 'singleLineText' },
+  { name: 'Delivery Time', type: 'singleLineText' },
+  { name: 'Timezone', type: 'singleLineText' },
 ]);
 
 // Seed sample configuration (fictional people) so the app can generate timelines.
@@ -131,6 +179,28 @@ if (needsLinks.length) {
   for (let i = 0; i < needsLinks.length; i += 10) {
     await airtable(`${baseId}/${steps.id}`, 'PATCH', { records: needsLinks.slice(i, i + 10).map(r => ({ id: r.id, fields: { Dependancies: [previous(r)] } })) });
   }
+}
+const defaults = createWorkspaceState().settings;
+await seed(rules, defaults.rules.map((r, i) => ({ Event: r.event, Email: r.email, 'In App': r.inApp, Recipient: r.recipient, Order: i + 1 })));
+await seed(workspaceSettings, [{ Name: 'Default', 'Delivery Time': defaults.deliveryTime, Timezone: defaults.timezone }]);
+
+// Work created before Work.Dependancies existed gets its step prerequisites copied once.
+const allWork: AirtableRecord[] = [];
+for (let offset = ''; ;) {
+  const page = await airtable(`${baseId}/${work.id}?pageSize=100${offset && `&offset=${offset}`}`);
+  allWork.push(...page.records);
+  if (!(offset = page.offset ?? '')) break;
+}
+const allSteps: AirtableRecord[] = (await airtable(`${baseId}/${steps.id}?pageSize=100`)).records;
+const workFor = new Map(allWork.map(w => [`${w.fields.Session}:${w.fields.Steps}`, w.id]));
+const backfill = allWork.filter(w => !w.fields.Dependancies).map(w => {
+  const step = allSteps.find(s => s.id === String(w.fields.Steps));
+  const prerequisites = ((step?.fields.Dependancies ?? []) as string[]).map(id => workFor.get(`${w.fields.Session}:${id}`)).filter(Boolean);
+  return { id: w.id, fields: { Dependancies: prerequisites } };
+}).filter(r => r.fields.Dependancies.length);
+if (backfill.length) {
+  console.log(`+ Copying prerequisites to ${backfill.length} existing tasks`);
+  for (let i = 0; i < backfill.length; i += 10) await airtable(`${baseId}/${work.id}`, 'PATCH', { records: backfill.slice(i, i + 10) });
 }
 console.log('Done.');
 

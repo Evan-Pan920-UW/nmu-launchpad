@@ -174,8 +174,7 @@ export default function App() {
     ]);
     setPrograms(p);
     setTasks(t);
-    if (dataSource === "mock")
-      setWorkspaceState(await repository.getWorkspace());
+    setWorkspaceState(await repository.getWorkspace());
   }
   async function run(
     action: () => Promise<unknown>,
@@ -183,12 +182,6 @@ export default function App() {
   ): Promise<boolean> {
     setError("");
     setNotice("");
-    if (dataSource !== "mock") {
-      setError(
-        "This feature currently uses mock data. Its backend endpoint has not been connected yet. Start with VITE_DATA_SOURCE=mock to try it.",
-      );
-      return false;
-    }
     try {
       await action();
       await refresh();

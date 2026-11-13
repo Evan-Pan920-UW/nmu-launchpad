@@ -2,6 +2,7 @@ import {
   assertDependencies,
   createWorkspaceState,
   recordEvent,
+  validateSettings,
 } from "./workspace.ts";
 import type {
   Blocker,
@@ -327,34 +328,7 @@ export function createDemoRepository() {
       return clone(task);
     },
     async saveSettings(settings: WorkspaceSettings) {
-      for (const rows of Object.values(settings.templates)) {
-        if (
-          !rows.length ||
-          rows.some((row) => !row.name.trim() || !Number.isInteger(row.days))
-        )
-          throw new Error("Templates need named tasks and whole-day offsets.");
-        if (
-          rows.some(
-            (row) =>
-              row.documentUrl?.trim() &&
-              !/^https?:\/\//i.test(row.documentUrl.trim()),
-          )
-        )
-          throw new Error("Document links must start with http or https.");
-        const ids = new Set(rows.map((row) => row.id));
-        for (const row of rows) {
-          const seen = new Set([row.id]);
-          let next = row.dependencyId;
-          while (next) {
-            if (!ids.has(next) || seen.has(next))
-              throw new Error(
-                "Template dependencies must exist and cannot form a cycle.",
-              );
-            seen.add(next);
-            next = rows.find((item) => item.id === next)!.dependencyId;
-          }
-        }
-      }
+      validateSettings(settings);
       workspace.settings = clone(settings);
       settings.users.forEach((user) => {
         owners[user.id] = user.name;
@@ -437,28 +411,35 @@ export function createApiRepository() {
     addProgramNote: (programId: string, text: string) =>
       api<WorkspaceState["programNotes"][number]>(
         `programs/${encodeURIComponent(programId)}/notes`,
-        { method: "POST", body: JSON.stringify({ text }) },
+        { method: "POST", body: JSON.stringify({ text, actorId: sampleUser.id }) },
       ),
-    getWorkspace: () => api<WorkspaceState>("workspace"),
+    // Team names come from Airtable Users, so ownerName() can show them.
+    getWorkspace: () =>
+      api<WorkspaceState>("workspace").then((state) => {
+        state.settings.users.forEach((user) => {
+          owners[user.id] = user.name;
+        });
+        return state;
+      }),
     reportBlocker: (taskId: string, reason: string, details: string) =>
       api<Blocker>("blockers", {
         method: "POST",
-        body: JSON.stringify({ taskId, reason, details }),
+        body: JSON.stringify({ taskId, reason, details, actorId: sampleUser.id }),
       }),
     resolveBlocker: (id: string, input: ResolveInput) =>
       api<Blocker>(`blockers/${encodeURIComponent(id)}`, {
         method: "PATCH",
-        body: JSON.stringify(input),
+        body: JSON.stringify({ ...input, actorId: sampleUser.id }),
       }),
     updateTaskAssignment: (id: string, input: TaskOverride) =>
       api<Task>(`tasks/${encodeURIComponent(id)}/assignment`, {
         method: "PATCH",
-        body: JSON.stringify(input),
+        body: JSON.stringify({ ...input, actorId: sampleUser.id }),
       }),
     saveSettings: (settings: WorkspaceSettings) =>
       api<WorkspaceSettings>("settings", {
         method: "PUT",
-        body: JSON.stringify(settings),
+        body: JSON.stringify({ ...settings, actorId: sampleUser.id }),
       }),
     listPrograms: () => api<Program[]>("programs"),
     listTasks: (ownerId?: string) =>
@@ -474,7 +455,7 @@ export function createApiRepository() {
     createProgram: (input: ProgramInput) =>
       api<{ program: Program; tasks: Task[] }>("programs", {
         method: "POST",
-        body: JSON.stringify(input),
+        body: JSON.stringify({ ...input, actorId: sampleUser.id }),
       }),
     updateTaskStatus: (
       id: string,

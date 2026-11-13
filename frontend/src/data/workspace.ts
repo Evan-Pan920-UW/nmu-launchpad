@@ -201,15 +201,49 @@ export function recordEvent(
     id: crypto.randomUUID(),
     at: new Date().toISOString(),
   });
-  const ruleName = event.event.includes("Blocker")
+  if (alertsFor(state.settings.rules, event.event))
+    state.alerts.unshift(`${event.event}: ${event.detail}`);
+}
+// Whether a history event raises an in-app alert under the notification rules.
+export function alertsFor(rules: NotificationRule[], eventName: string) {
+  const ruleName = eventName.includes("Blocker")
     ? "Blocker reported or resolved"
-    : event.event.includes("Deadline")
+    : eventName.includes("Deadline")
       ? "Deadline changed"
-      : event.event === "Program created"
+      : eventName === "Program created"
         ? "New task or reassignment"
         : "";
-  const rule = state.settings.rules.find((rule) => rule.event === ruleName);
-  if (rule?.inApp) state.alerts.unshift(`${event.event}: ${event.detail}`);
+  return !!rules.find((rule) => rule.event === ruleName)?.inApp;
+}
+export function validateSettings(settings: WorkspaceSettings) {
+  for (const rows of Object.values(settings.templates)) {
+    if (
+      !rows.length ||
+      rows.some((row) => !row.name.trim() || !Number.isInteger(row.days))
+    )
+      throw new Error("Templates need named tasks and whole-day offsets.");
+    if (
+      rows.some(
+        (row) =>
+          row.documentUrl?.trim() &&
+          !/^https?:\/\//i.test(row.documentUrl.trim()),
+      )
+    )
+      throw new Error("Document links must start with http or https.");
+    const ids = new Set(rows.map((row) => row.id));
+    for (const row of rows) {
+      const seen = new Set([row.id]);
+      let next = row.dependencyId;
+      while (next) {
+        if (!ids.has(next) || seen.has(next))
+          throw new Error(
+            "Template dependencies must exist and cannot form a cycle.",
+          );
+        seen.add(next);
+        next = rows.find((item) => item.id === next)!.dependencyId;
+      }
+    }
+  }
 }
 export function assertDependencies(
   tasks: Task[],
