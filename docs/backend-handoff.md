@@ -1,44 +1,50 @@
-# Provisional backend handoff
+# Frontend / backend handoff
 
-These operations are frontend adapter methods, not agreed API endpoints. Confirm with Sahra before integrating.
+The frontend completion branch is based on `team8/airtable-integration`.
+Sahra’s existing program/task Airtable routes are preserved. No credentials are needed for mock development.
 
-`frontend/src/data/demo.ts` is the only data access and mutation module. Replace its async repository methods with backend calls while preserving or adapting the page-facing types. Page components do not access Airtable.
+## Existing operations
 
-| Operation | Current input / output |
-| --- | --- |
-| listPrograms | no input → Program[] |
-| createProgram | ProgramInput → { program, tasks } |
-| listTasks | optional ownerId → Task[] |
-| getTask | taskId → Task |
-| updateTaskStatus | taskId, status, sample actorId, optional note → Task |
+`frontend/src/data/demo.ts` exposes both mock and API adapters for listPrograms, listTasks, getTask, previewProgram, createProgram and updateTaskStatus. Existing server implementations remain in `frontend/server` and `frontend/api`.
 
-Example create input:
+## New frontend contracts — backend implementation pending
 
-```json
-{"name":"Renton Spring Swim","location":"Renton, WA","day1":"2027-05-03","siteType":"YMCA"}
-```
+These paths are proposed adapter contracts, not working server endpoints. The new pages run fully in mock mode. Their save actions are blocked in Airtable mode until these endpoints are implemented.
 
-Program adds an `id` UUID. Example generated task (`<program-id>` stands for that UUID):
+| Method | Proposed route | Input / result |
+| --- | --- | --- |
+| addProgramNote | POST /api/programs/:id/notes | text → saved program note |
+| getWorkspace | GET /api/workspace | WorkspaceState: blockers, history, settings, alerts, programNotes |
+| reportBlocker | POST /api/blockers | taskId, reason, details → Blocker |
+| resolveBlocker | PATCH /api/blockers/:id | resolution, status → Blocker |
+| updateTaskAssignment | PATCH /api/tasks/:id/assignment | ownerId, dueDate, dependencyIds, reason → Task |
+| saveSettings | PUT /api/settings | WorkspaceSettings → saved settings |
 
-```json
-{"id":"<program-id>-task-1","name":"Confirm insurance","programId":"<program-id>","dueDate":"2027-03-08","status":"Not Started","ownerId":"maya","description":"Verify the insurance certificate for this site.","offsetDays":-56,"dependencyIds":[],"notes":[]}
-```
+Types live in `frontend/src/data/workspace.ts`. Core fields:
 
-Allowed statuses: `Not Started`, `In Progress`, `Completed`, `Blocked`. Overdue is computed from due date, not stored as a status. Dates use `YYYY-MM-DD`; deadline generation uses calendar days without timezone conversion.
+- Blocker: id, taskId, reason, details, reportedAt, optional resolvedAt, resolution and supportingUrl.
+- HistoryEvent: id, at, person, programId, optional taskId, event, detail.
+- TemplateTask: id, name, role, days (relative to Day 1), dependencyId, instructions, optional documentUrl. Templates are separated by YMCA (12 tasks, v3) / Non-YMCA (14 tasks, v2). Versions are sample labels, not a revision history. Existing seeded programs retain their earlier four-task sample sets.
+- TeamUser: id, name, email, access, role, state, sharedTaskIds.
+- NotificationRule: event, email, inApp, recipient. Workspace settings also include deliveryTime and timezone.
 
-## Mock behavior
+## Behavior to preserve
 
-- All storage is in memory; refresh restores the seed records.
-- One sample user, Maya Chen (`maya`); outreach owner Elena Ruiz (`elena`). No real sign-in.
-- One four-task template for both site types with offsets -56, -42, -28, -7 days. Owners and sequential prerequisite links are fictional. Preview does not save; create regenerates and saves that same task set.
-- Status and optional notes can be saved by the sample owner. No prerequisite automatically changes a task's status.
-- Dashboard derives programs, progress and counts from the same data used by My Tasks.
-- No Airtable, email, Drive, partner permissions, persistent history or blocker automation.
+- Reporting a blocker sets only that task to Blocked. Duplicate open reports are rejected.
+- Resolving requires notes and a non-Blocked status. Dependent task statuses never change automatically.
+- Task overrides reject self-dependencies, cycles and cross-program prerequisites.
+- Templates affect new programs only. Preview and create read the same saved template.
+- Mock status changes, blocker operations, assignments and settings saves add history events.
+- Mock in-app alerts are generated for blocker, deadline and new program events when their rule is enabled. Scheduled reminders and real email delivery are not implemented.
+- All mock changes reset on refresh. Admin preview, invitations and partner sharing are UI demonstrations, not authenticated access control.
+- Google Drive is a disconnected placeholder. Google Calendar is not in this Figma file and has not been added.
 
-## Decisions to align
+## Integration decisions
 
-Confirm endpoint paths, request/response shapes, status spelling, task templates, owner mapping, authentication/session handling, timezone policy, error formats, and whether timeline generation happens in the backend (recommended for final consistency). Configure the eventual API base URL and CORS or a same-origin proxy after deciding deployment topology.
+Agree the new routes and map user IDs to Airtable Users records / email identities. Use stable actor IDs and server timestamps in production; the current display-name actor is mock-only. The server must authenticate users, enforce admin and partner access, validate all mutations, keep blocker/status/history writes consistent, and send email from a server-side provider.
 
-The final MVP must reach Airtable through the backend. Store Airtable tokens and mail credentials only in server environment variables; never place secrets in browser code, `VITE_*` variables, or Git. The backend must authenticate users and enforce permissions itself; frontend owner checks provide no security.
+Keep AIRTABLE_TOKEN and mail credentials in server environment variables. Never commit tokens or put secrets in VITE_* variables. No Airtable data or credentials were used to test these additions.
 
-If this demo must show Airtable, coordinate one real create/read/update flow with Sahra before describing integration as complete.
+## Browser design verification
+
+All 15 Platform UX/UI frames were inspected in the signed-in browser after MCP quota ran out. This pass corrected project tabs and owner/blocker filters, template task sets and document links, assignment context, resolution supporting links, task history and project readiness/notes. The existing colored UI remains the visual style. Sample counts, disconnected Drive documents and reminder delivery states intentionally do not claim live integrations. The mock Program.phase field supports Active/Upcoming/Archived; the existing two seed programs are Active. Coordinate the phase mapping with the backend.
