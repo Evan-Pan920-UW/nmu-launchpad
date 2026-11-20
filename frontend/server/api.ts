@@ -26,7 +26,7 @@ async function handleRoute(request: Request, env: AirtableEnv & AuthEnv): Promis
     const route = `${request.method} ${[resource, id && (id === 'preview' ? 'preview' : ':id'), sub].filter(Boolean).join('/')}`;
     if (rest.length) return notFound();
     // Admin-only changes.
-    if (['PUT settings', 'PATCH tasks/:id/assignment'].includes(route) && !viewer.isAdmin) {
+    if (['POST programs', 'POST programs/preview', 'PUT settings', 'PATCH tasks/:id/assignment'].includes(route) && !viewer.isAdmin) {
       return Response.json({ error: 'Only admins can do this.' }, { status: 403 });
     }
     // The acting user is always the signed-in user; any actorId sent by the client is ignored.

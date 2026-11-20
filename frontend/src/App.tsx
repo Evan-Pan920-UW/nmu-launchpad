@@ -667,10 +667,10 @@ export default function App({
               programs={programs}
               tasks={tasks}
               openProject={openProject}
-              create={() => navigate("create")}
+              create={isAdmin ? () => navigate("create") : undefined}
             />
           )}
-          {page === "create" && (
+          {page === "create" && isAdmin && (
             <>
               <Heading
                 title="Create Program"
@@ -795,7 +795,7 @@ export default function App({
               </div>
             </>
           )}
-          {page === "timeline" && (
+          {page === "timeline" && isAdmin && (
             <Timeline
               draft={draft}
               tasks={preview}

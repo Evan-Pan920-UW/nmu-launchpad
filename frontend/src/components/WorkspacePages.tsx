@@ -93,7 +93,7 @@ export function ProjectsPage({
   programs: Program[];
   tasks: Task[];
   openProject: (id: string) => void;
-  create: () => void;
+  create?: () => void;
 }) {
   const [search, setSearch] = useState("");
   const [view, setView] = useState("Active");
@@ -138,11 +138,11 @@ export function ProjectsPage({
       <Title
         title="All Projects"
         description="Track program readiness across all sites."
-        action={
+        action={create && (
           <button className="primary" onClick={create}>
             Create program
           </button>
-        }
+        )}
       />
       <div className="tabs">
         {["Active", "Upcoming", "Archived"].map((value) => (
