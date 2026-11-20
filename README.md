@@ -20,6 +20,6 @@ UW INFO 492 · Team 8
 
 ## Current limits
 
-This is a mock demo with fictional data. Each visitor has an independent session; refresh resets changes. Airtable, real sign-in, Google Drive and email are not connected.
+Sign-in uses Firebase Auth (email and password). Accounts are created by an admin in the Firebase console; there is no self sign-up. Accounts listed in `ADMIN_EMAILS` see the Admin Settings page; everyone else is staff. Google Drive and email are not connected yet.
 
 For developers: [setup, testing and deployment](docs/development.md) · [backend handoff](docs/backend-handoff.md).

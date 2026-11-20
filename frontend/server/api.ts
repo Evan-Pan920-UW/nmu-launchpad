@@ -1,18 +1,39 @@
 // Routes /api requests to the Airtable repository. Shared by Vercel functions (api/) and the Vite dev server.
 import { createAirtableRepository, HttpError } from './airtable';
 import type { AirtableEnv } from './airtable';
+import { AuthError, corsHeaders, getViewer } from './auth';
+import type { AuthEnv } from './auth';
 
-export async function handleApi(request: Request, env: AirtableEnv): Promise<Response> {
+export async function handleApi(request: Request, env: AirtableEnv & AuthEnv): Promise<Response> {
+  const cors = corsHeaders(request, env);
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  const response = await handleRoute(request, env);
+  for (const [key, value] of Object.entries(cors)) response.headers.set(key, value);
+  return response;
+}
+
+async function handleRoute(request: Request, env: AirtableEnv & AuthEnv): Promise<Response> {
   try {
-    const repo = createAirtableRepository(env);
+    // Every request must come from a signed-in Firebase user.
+    const viewer = await getViewer(request, env);
     const url = new URL(request.url);
+    if (url.pathname.replace(/\/+$/, '') === '/api/me') {
+      if (request.method !== 'GET') return notFound();
+      return Response.json(viewer);
+    }
+    const repo = createAirtableRepository(env);
     const [resource, id, sub, ...rest] = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
     const route = `${request.method} ${[resource, id && (id === 'preview' ? 'preview' : ':id'), sub].filter(Boolean).join('/')}`;
     if (rest.length) return notFound();
-    // actorId is the acting user's email, sent by the client until real sign-in exists.
-    const body = () => request.json();
+    // Admin-only changes.
+    if (['PUT settings', 'PATCH tasks/:id/assignment'].includes(route) && !viewer.isAdmin) {
+      return Response.json({ error: 'Only admins can do this.' }, { status: 403 });
+    }
+    // The acting user is always the signed-in user; any actorId sent by the client is ignored.
+    const actorId = viewer.email;
+    const body = async () => ({ ...(await request.json()), actorId });
     switch (route) {
-      case 'POST programs/preview': return Response.json(await repo.previewProgram(await body()));
+      case 'POST programs/preview': return Response.json(await repo.previewProgram(await request.json()));
       case 'GET programs': return Response.json(await repo.listPrograms());
       case 'POST programs': {
         const { actorId, ...input } = await body();
@@ -48,7 +69,7 @@ export async function handleApi(request: Request, env: AirtableEnv): Promise<Res
     }
     return notFound();
   } catch (e) {
-    const status = e instanceof HttpError ? e.status : e instanceof SyntaxError ? 400 : 500;
+    const status = e instanceof HttpError || e instanceof AuthError ? e.status : e instanceof SyntaxError ? 400 : 500;
     if (status >= 500) console.error(e);
     return Response.json({ error: e instanceof Error ? e.message : 'Unexpected error.' }, { status });
   }

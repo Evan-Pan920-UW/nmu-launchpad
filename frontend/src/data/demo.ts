@@ -21,11 +21,23 @@ export type Status = (typeof statuses)[number];
 // VITE_DATA_SOURCE=airtable switches to the backend; anything else keeps the in-memory mock.
 export const dataSource =
   import.meta.env?.VITE_DATA_SOURCE === "airtable" ? "airtable" : "mock";
-// Airtable identifies people by Users.Email Address (the identity Google sign-in will provide later).
+// The signed-in user. Airtable identifies people by Users.Email Address, so in Airtable mode
+// setCurrentUser() replaces the id with the Firebase sign-in email. The mock demo keeps Maya's sample id.
 export const sampleUser = {
   id: dataSource === "airtable" ? "maya@example.org" : "maya",
   name: "Maya Chen",
 };
+export function setCurrentUser(email: string, name: string) {
+  if (dataSource === "airtable") sampleUser.id = email;
+  sampleUser.name = name;
+}
+// Supplies the Firebase ID token for API calls (set by the sign-in screen).
+let getToken: () => Promise<string> = async () => "";
+export function setTokenProvider(provider: () => Promise<string>) {
+  getToken = provider;
+}
+// Empty = same site (Vercel). The Firebase-hosted build points this at the Vercel API.
+const apiBase = (import.meta.env?.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
 // Fixed walkthrough date keeps seed tasks and Figma overdue states reproducible.
 export const demoToday = "2027-03-01";
 export type ProgramInput = {
@@ -397,9 +409,13 @@ export function createDemoRepository() {
   };
 }
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api/${path}`, {
+  const token = await getToken();
+  const res = await fetch(`${apiBase}/api/${path}`, {
     ...init,
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error ?? `Request failed (${res.status}).`);
@@ -468,6 +484,17 @@ export function createApiRepository() {
         body: JSON.stringify({ status, actorId, note }),
       }),
   };
+}
+export type Viewer = { email: string; isAdmin: boolean };
+// Who is signed in and whether they are an admin. In Airtable mode the server decides (ADMIN_EMAILS);
+// the mock demo has no server, so it uses VITE_ADMIN_EMAILS instead.
+export async function fetchViewer(email: string): Promise<Viewer> {
+  if (dataSource === "airtable") return api<Viewer>("me");
+  const admins = (import.meta.env?.VITE_ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((value: string) => value.trim().toLowerCase())
+    .filter(Boolean);
+  return { email, isAdmin: admins.includes(email.toLowerCase()) };
 }
 // Pages never mutate seed records.
 export const repository =

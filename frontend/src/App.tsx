@@ -19,7 +19,7 @@ import {
   sampleUser,
   statuses,
 } from "./data/demo";
-import type { Program, ProgramInput, Status, Task } from "./data/demo";
+import type { Program, ProgramInput, Status, Task, Viewer } from "./data/demo";
 import { Icon } from "./components/Icon";
 import type { IconName } from "./components/Icon";
 
@@ -144,12 +144,19 @@ function Progress({ completed, total }: { completed: number; total: number }) {
   );
 }
 
-export default function App() {
+export default function App({
+  viewer,
+  onSignOut,
+}: {
+  viewer: Viewer;
+  onSignOut: () => void;
+}) {
   const [workspaceState, setWorkspaceState] =
     useState<WorkspaceState>(createWorkspaceState);
   const [projectId, setProjectId] = useState("");
   const [showAlerts, setShowAlerts] = useState(false);
-  const [adminPreview, setAdminPreview] = useState(false);
+  // Admin pages are shown only to accounts listed in ADMIN_EMAILS.
+  const isAdmin = viewer.isAdmin;
   const [page, setPage] = useState<Page>("tasks");
   const [programs, setPrograms] = useState<Program[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -362,7 +369,7 @@ export default function App() {
               {label}
             </button>
           ))}
-          {adminPreview && (
+          {isAdmin && (
             <button
               aria-current={page === "admin" ? "page" : undefined}
               onClick={() => navigate("admin")}
@@ -381,27 +388,18 @@ export default function App() {
               : "Data: Airtable"}
           </p>
           <p>Documents: Not connected</p>
-          <button
-            className="link"
-            onClick={() => {
-              setAdminPreview(!adminPreview);
-              if (adminPreview && page === "admin") navigate("dashboard");
-            }}
-          >
-            {" "}
-            {adminPreview
-              ? "Return to staff preview"
-              : "Preview admin view"}{" "}
+          <button className="link" onClick={onSignOut}>
+            Sign out
           </button>
         </div>
         <div className="user">
-          <span className="avatar">{adminPreview ? "SP" : "MC"}</span>
+          <span className="avatar">
+            {sampleUser.name.slice(0, 2).toUpperCase()}
+          </span>
           <div>
-            <strong>{adminPreview ? "Sam Patel" : sampleUser.name}</strong>
+            <strong>{sampleUser.name}</strong>
             <p className="muted">
-              {adminPreview
-                ? "Administrator · Demo preview"
-                : "Program coordinator · Sample user"}
+              {isAdmin ? "Administrator" : "Staff"} · {viewer.email}
             </p>
           </div>
         </div>
@@ -446,7 +444,7 @@ export default function App() {
               tasks={tasks}
             />
           )}
-          {page === "admin" && adminPreview && (
+          {page === "admin" && isAdmin && (
             <AdminPage
               settings={workspaceState.settings}
               programs={programs}

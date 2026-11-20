@@ -59,3 +59,34 @@ UI now follows NMU Onboarding UI file `pU9AJiQuRZdRCmeUOkpoC4`: My Tasks `3:205`
 Demo differences from Figma: dynamic counts, one consistent sample owner, four sample tasks, clearly labeled mock data, and unavailable navigation disabled. Admin, history, blocker automation, actual reminders and Drive access are outside this demo. No real authentication or permission enforcement exists; owner checks are only a mock behavior. Refresh resets all changes. The walkthrough uses a fixed Mar 1, 2027 reference date for reproducible overdue states.
 
 See [backend handoff](backend-handoff.md) for provisional payloads and integration decisions.
+
+### Sign-in (Firebase Auth)
+
+Firebase project: `info492-nmu`. Sign-in method: Email/Password. Add accounts in Firebase console → Authentication → Users (there is no sign-up page).
+
+The browser signs in with Firebase and sends the ID token with every `/api` request. The server (`server/auth.ts`) verifies the token and rejects requests without one. It treats the signed-in email as the acting user, so the client can no longer pick `actorId`.
+
+Set these Vercel environment variables (Production), then redeploy:
+
+| Variable | Value |
+| --- | --- |
+| `ADMIN_EMAILS` | Comma-separated admin emails, e.g. `sam@nmu.org,harry@uw.edu` |
+| `FIREBASE_PROJECT_ID` | Optional, defaults to `info492-nmu` |
+| `ALLOWED_ORIGINS` | Optional, defaults to `https://info492-nmu.web.app,https://info492-nmu.firebaseapp.com` |
+
+Admins see Admin Settings and can save settings and task assignments; the server returns 403 for staff on those routes.
+
+### Firebase Hosting copy
+
+`firebase.json` serves `frontend/dist`. The Firebase build (`frontend/.env.firebase`) calls the Vercel API at `https://nmu-launchpad.vercel.app`, so deploy the API changes to Vercel first. From the repository root:
+
+```sh
+cd frontend
+npm ci
+npm run build:firebase
+cd ..
+npx firebase-tools login
+npx firebase-tools deploy --only hosting
+```
+
+The site is then at `https://info492-nmu.web.app`.
