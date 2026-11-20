@@ -1,4 +1,4 @@
 import { handleApi } from '../../server/api';
 
 const handler = (request: Request) => handleApi(request, process.env);
-export { handler as PATCH };
+export { handler as PATCH, handler as OPTIONS };

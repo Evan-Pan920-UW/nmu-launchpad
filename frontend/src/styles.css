@@ -1040,3 +1040,28 @@ footer {
     margin-right: 0;
   }
 }
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.auth-card {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 32px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+}
+.auth-card .brand {
+  margin-bottom: 4px;
+}
+.auth-loading {
+  padding: 40px;
+  text-align: center;
+}
