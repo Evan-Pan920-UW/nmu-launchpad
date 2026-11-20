@@ -1,4 +1,4 @@
-import type { Status, Task } from "./demo";
+import type { Status, Task } from "./demo.js";
 
 export type Blocker = {
   id: string;

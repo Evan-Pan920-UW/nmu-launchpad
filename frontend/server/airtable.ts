@@ -2,10 +2,10 @@
 // Follows NMU's base structure: Template List → Steps (Days, Roles, Dependancies) define a timeline;
 // Region → Site → Session is a project ("program" in the app); Work is one Step for one Session.
 // Workspace features add Blockers, History, Program Notes, Notification Rules and Workspace Settings.
-import { addDays, statuses, validDate, validateInput } from '../src/data/demo';
-import type { Program, ProgramInput, Status, Task } from '../src/data/demo';
-import { alertsFor, assertDependencies, validateSettings } from '../src/data/workspace';
-import type { Blocker, HistoryEvent, ResolveInput, TaskOverride, TeamUser, TemplateTask, WorkspaceSettings, WorkspaceState } from '../src/data/workspace';
+import { addDays, statuses, validDate, validateInput } from '../src/data/demo.js';
+import type { Program, ProgramInput, Status, Task } from '../src/data/demo.js';
+import { alertsFor, assertDependencies, validateSettings } from '../src/data/workspace.js';
+import type { Blocker, HistoryEvent, ResolveInput, TaskOverride, TeamUser, TemplateTask, WorkspaceSettings, WorkspaceState } from '../src/data/workspace.js';
 
 export type AirtableEnv = { AIRTABLE_TOKEN?: string; AIRTABLE_BASE_ID?: string };
 type AirtableRecord = { id: string; fields: Record<string, unknown> };

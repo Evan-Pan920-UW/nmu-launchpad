@@ -3,14 +3,14 @@ import {
   createWorkspaceState,
   recordEvent,
   validateSettings,
-} from "./workspace.ts";
+} from "./workspace.js";
 import type {
   Blocker,
   ResolveInput,
   TaskOverride,
   WorkspaceSettings,
   WorkspaceState,
-} from "./workspace.ts";
+} from "./workspace.js";
 export const statuses = [
   "Not Started",
   "In Progress",
