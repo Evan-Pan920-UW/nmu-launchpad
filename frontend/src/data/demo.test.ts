@@ -5,7 +5,7 @@ import {
   createDemoRepository,
   generateTasks,
   validDate,
-} from "./demo.ts";
+} from "./demo.js";
 
 test("calendar offsets cross leap days and year boundaries without timezone drift", () => {
   assert.equal(addDays("2028-03-01", -1), "2028-02-29");

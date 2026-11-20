@@ -1,8 +1,8 @@
 // Routes /api requests to the Airtable repository. Shared by Vercel functions (api/) and the Vite dev server.
-import { createAirtableRepository, HttpError } from './airtable';
-import type { AirtableEnv } from './airtable';
-import { AuthError, corsHeaders, getViewer } from './auth';
-import type { AuthEnv } from './auth';
+import { createAirtableRepository, HttpError } from './airtable.js';
+import type { AirtableEnv } from './airtable.js';
+import { AuthError, corsHeaders, getViewer } from './auth.js';
+import type { AuthEnv } from './auth.js';
 
 export async function handleApi(request: Request, env: AirtableEnv & AuthEnv): Promise<Response> {
   const cors = corsHeaders(request, env);
