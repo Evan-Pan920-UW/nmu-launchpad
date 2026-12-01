@@ -123,7 +123,7 @@ export function createAirtableRepository(env: AirtableEnv) {
         status: statuses.includes(w.fields.Status as Status) ? w.fields.Status as Status : 'Not Started',
         ownerId: text(userMap.get(first(w.fields.Assignee))?.fields['Email Address']),
         role: text(roleMap.get(first(step?.fields.Roles))?.fields['Role Name']) || undefined,
-        description: text(step?.fields['Long Description']), offsetDays: -Number(step?.fields.Days ?? 0),
+        description: text(step?.fields['Long Description']), documentUrl: text(step?.fields['Document URL']) || undefined, offsetDays: -Number(step?.fields.Days ?? 0),
         dependencyIds: own.length ? own : ids(step?.fields.Dependancies).map(id => workBySessionStep.get(`${sessionId}:${id}`)).filter((id): id is string => !!id),
         notes: splitNotes(w.fields.Notes),
       };
@@ -162,7 +162,7 @@ export function createAirtableRepository(env: AirtableEnv) {
     const index = new Map(plan.map(({ step }, i) => [step.id, i]));
     return plan.map(({ step, role, user }, i) => ({
       id: idOf(i), name: text(step.fields['Short Description']), programId, dueDate: addDays(day1, -Number(step.fields.Days ?? 0)), status: 'Not Started',
-      ownerId: text(user?.fields['Email Address']), role, description: text(step.fields['Long Description']), offsetDays: -Number(step.fields.Days ?? 0),
+      ownerId: text(user?.fields['Email Address']), role, description: text(step.fields['Long Description']), documentUrl: text(step.fields['Document URL']) || undefined, offsetDays: -Number(step.fields.Days ?? 0),
       dependencyIds: ids(step.fields.Dependancies).filter(id => index.has(id)).map(id => idOf(index.get(id)!)), notes: [],
     }));
   }

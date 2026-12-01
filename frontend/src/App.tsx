@@ -1277,10 +1277,14 @@ function TaskDetail({
             </table>
             {!dependencies.length && <p className="muted">No prerequisites.</p>}
           </Panel>
-          <Panel title="Google Drive documents">
-            <p className="muted">
-              No documents linked for this sample program.
-            </p>
+          <Panel title="Task documents">
+            {task.documentUrl && /^https?:\/\/[^/\s]+/i.test(task.documentUrl.trim()) ? (
+              <a href={task.documentUrl.trim()} target="_blank" rel="noopener noreferrer">
+                Open task document ↗
+              </a>
+            ) : (
+              <p className="muted">No document linked to this task.</p>
+            )}
           </Panel>
           <Panel title="Reminders">
             <p className="muted">

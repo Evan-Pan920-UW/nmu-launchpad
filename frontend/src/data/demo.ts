@@ -58,6 +58,7 @@ export type Task = {
   status: Status;
   ownerId: string;
   description: string;
+  documentUrl?: string;
   offsetDays: number;
   dependencyIds: string[];
   notes: string[];
@@ -169,6 +170,7 @@ export function createDemoRepository() {
         )?.id ?? "",
       role: item.role,
       description: item.instructions,
+      documentUrl: item.documentUrl,
       offsetDays: item.days,
       dependencyIds: item.dependencyId ? [`${id}-${item.dependencyId}`] : [],
       notes: [],
