@@ -55,7 +55,7 @@ async function handleRoute(request: Request, env: AirtableEnv & AuthEnv & Calend
         const { status, actorId, note } = await body();
         return Response.json(await repo.updateTaskStatus(id, status, actorId, note, viewer.isAdmin));
       }
-      case 'POST tasks/:id/calendar': {
+      case 'POST tasks/:id': {
         const origin = request.headers.get('Origin') ?? '';
         if (!corsHeaders(request, env)['Access-Control-Allow-Origin']) throw new HttpError(403, 'Calendar connection origin is not allowed.');
         const { code } = await body();

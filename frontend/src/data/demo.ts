@@ -435,7 +435,7 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 export function createApiRepository() {
   return {
     connectTaskCalendar: (id: string, code: string) =>
-      api<{ url?: string }>(`tasks/${encodeURIComponent(id)}/calendar`, {
+      api<{ url?: string }>(`tasks/${encodeURIComponent(id)}`, {
         method: "POST",
         body: JSON.stringify({ code }),
       }),
