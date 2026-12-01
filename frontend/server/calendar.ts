@@ -20,7 +20,12 @@ export function createCalendar(env: CalendarEnv) {
       body: new URLSearchParams({ client_id: client_id!, client_secret: client_secret!, ...fields }),
       signal: AbortSignal.timeout(8000),
     });
-    if (!response.ok) throw new Error('Google Calendar authorization failed. Reconnect and try again.');
+    if (!response.ok) {
+      const result = await response.json().catch(() => null) as { error?: string } | null;
+      const knownErrors = ['invalid_client', 'invalid_grant', 'redirect_uri_mismatch', 'unauthorized_client', 'invalid_request'];
+      const reason = result?.error && knownErrors.includes(result.error) ? result.error : `HTTP ${response.status}`;
+      throw new Error(`Google Calendar authorization failed (${reason}).`);
+    }
     return await response.json() as { access_token: string; refresh_token?: string };
   }
 
