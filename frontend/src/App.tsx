@@ -1,3 +1,4 @@
+import { TaskCalendarButton } from "./components/TaskCalendarButton";
 import { siteTypeLabels } from "./data/siteTypeLabels";
 import {
   AdminPage,
@@ -1288,6 +1289,9 @@ function TaskDetail({
             )}
           </Panel>
           <Panel title="Reminders">
+            {dataSource === "airtable" && task.ownerId.toLowerCase() === sampleUser.id.toLowerCase() && (
+              <TaskCalendarButton taskId={task.id} />
+            )}
             <p className="muted">
               Email reminders are not connected in this demo.
             </p>

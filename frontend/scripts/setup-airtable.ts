@@ -99,6 +99,7 @@ const work = await ensureTable('Work', [
   { name: 'Assignee', type: 'multipleRecordLinks', options: link(users) },
   { name: 'Notes', type: 'multilineText' },
 ]);
+await ensureField(work, { name: 'Calendar Connection', type: 'multilineText' });
 // Per-program prerequisites, copied from the steps when a program is created so they can be edited per task.
 await ensureField(work, { name: 'Dependancies', type: 'multipleRecordLinks', options: link(work) });
 // Tasks shared with an external partner.

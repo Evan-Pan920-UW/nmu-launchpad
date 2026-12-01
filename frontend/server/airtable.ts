@@ -1,3 +1,4 @@
+import { createCalendar, type CalendarEnv } from './calendar.js';
 // Server-only Airtable repository. Never import this from browser code: it reads the Airtable token.
 // Follows NMU's base structure: Template List → Steps (Days, Roles, Dependancies) define a timeline;
 // Region → Site → Session is a project ("program" in the app); Work is one Step for one Session.
@@ -43,7 +44,7 @@ async function throttle() {
   if (wait) await new Promise(r => setTimeout(r, wait));
 }
 
-export function createAirtableRepository(env: AirtableEnv) {
+export function createAirtableRepository(env: AirtableEnv & CalendarEnv) {
   const { AIRTABLE_TOKEN: token, AIRTABLE_BASE_ID: baseId } = env;
   if (!token || !baseId) throw new HttpError(500, 'Airtable is not configured on the server (AIRTABLE_TOKEN, AIRTABLE_BASE_ID).');
 
@@ -349,6 +350,17 @@ export function createAirtableRepository(env: AirtableEnv) {
       await recordHistory({ person: await personName(actorId), programId: task.programId, taskId: task.id, event: 'Blocker resolved', detail: `${task.name}: ${resolution} Status → ${input.status}.` });
       return toBlocker(record);
     },
+    async connectTaskCalendar(id: string, actorId: string, code: string, origin: string) {
+      const task = await getTask(id);
+      if (task.ownerId.toLowerCase() !== actorId.toLowerCase()) throw new HttpError(403, 'Only the task owner can connect their calendar.');
+      if (typeof code !== 'string' || !code || !origin) throw new HttpError(400, 'Missing Google authorization.');
+      const context = `${id}:${actorId.toLowerCase()}`;
+      const calendar = createCalendar(env);
+      const encryptedToken = await calendar.authorize(code, origin, context);
+      const event = await calendar.sync(task, encryptedToken, context);
+      await update('Work', [{ id, fields: { 'Calendar Connection': JSON.stringify({ owner: actorId.toLowerCase(), encryptedToken }) } }]);
+      return event;
+    },
     async updateTaskAssignment(id: string, input: TaskOverride, actorId?: string) {
       const dueDate = String(input?.dueDate ?? '');
       const reason = String(input?.reason ?? '').trim();
@@ -363,7 +375,20 @@ export function createAirtableRepository(env: AirtableEnv) {
       const before = `${task.ownerId}, ${task.dueDate}`;
       await update('Work', [{ id, fields: { Assignee: [owner.id], 'Due Date': dueDate, Dependancies: dependencyIds } }]);
       await recordHistory({ person: await personName(actorId), programId: task.programId, taskId: id, event: 'Deadline / assignment edited', detail: `${task.name}: ${before} → ${text(owner.fields['Email Address'])}, ${dueDate}. ${reason}` });
-      return getTask(id);
+      const updated = await getTask(id);
+      const record = await find('Work', id, 'Task not found.');
+      const connection = text(record.fields['Calendar Connection']);
+      if (connection && (task.dueDate !== updated.dueDate || task.ownerId !== updated.ownerId)) {
+        try {
+          const { owner, encryptedToken } = JSON.parse(connection) as { owner: string; encryptedToken: string };
+          if (owner === updated.ownerId.toLowerCase()) {
+            await createCalendar(env).sync(updated, encryptedToken, `${id}:${owner}`);
+          }
+        } catch {
+          return { ...updated, calendarSyncWarning: 'Assignment saved. Google Calendar sync failed. Reconnect the task calendar to retry.' };
+        }
+      }
+      return updated;
     },
     async saveSettings(settings: WorkspaceSettings, actorId?: string) {
       if (!settings?.templates || !Array.isArray(settings.users) || !Array.isArray(settings.rules)) throw new HttpError(400, 'Send the full workspace settings.');

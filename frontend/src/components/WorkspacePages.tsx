@@ -1,3 +1,4 @@
+import { DriveDocumentPicker } from "./DriveDocumentPicker";
 import { siteTypeLabels } from "../data/siteTypeLabels";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -1233,6 +1234,7 @@ type AdminProps = {
 export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
   const [tab, setTab] = useState("Task templates");
   const [draft, setDraft] = useState(() => structuredClone(settings));
+  const [calendarWarning, setCalendarWarning] = useState("");
   const [siteType, setSiteType] = useState("YMCA");
   const [templateId, setTemplateId] = useState(
     settings.templates.YMCA[0]?.id ?? "",
@@ -1296,6 +1298,7 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
         You are previewing admin controls as Sam Patel. This demo switch does
         not grant real permissions. Email and connections are simulated.
       </p>
+      {calendarWarning && <p role="status">{calendarWarning}</p>}
       <div className="tabs">
         {[
           "Task templates",
@@ -1470,6 +1473,7 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
                   }
                 />
               </label>
+              <DriveDocumentPicker onSelect={(documentUrl) => editTemplate({ documentUrl })} />
               <div className="actions">
                 <button
                   className="primary"
@@ -1609,9 +1613,12 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
                     e.preventDefault();
                     if (busy) return;
                     setBusy(true);
+                    setCalendarWarning("");
                     const ok = await run(
-                      () =>
-                        repository.updateTaskAssignment(task.id, assignment),
+                      async () => {
+                        const updated: Task = await repository.updateTaskAssignment(task.id, assignment);
+                        setCalendarWarning(updated.calendarSyncWarning ?? "");
+                      },
                       "Task assignment saved. Notification simulated; history updated.",
                     );
                     if (ok) setOverride(null);

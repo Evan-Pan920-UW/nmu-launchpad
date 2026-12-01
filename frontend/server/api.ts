@@ -1,10 +1,11 @@
+import type { CalendarEnv } from './calendar.js';
 // Routes /api requests to the Airtable repository. Shared by Vercel functions (api/) and the Vite dev server.
 import { createAirtableRepository, HttpError } from './airtable.js';
 import type { AirtableEnv } from './airtable.js';
 import { AuthError, corsHeaders, getViewer } from './auth.js';
 import type { AuthEnv } from './auth.js';
 
-export async function handleApi(request: Request, env: AirtableEnv & AuthEnv): Promise<Response> {
+export async function handleApi(request: Request, env: AirtableEnv & AuthEnv & CalendarEnv): Promise<Response> {
   const cors = corsHeaders(request, env);
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   const response = await handleRoute(request, env);
@@ -12,7 +13,7 @@ export async function handleApi(request: Request, env: AirtableEnv & AuthEnv): P
   return response;
 }
 
-async function handleRoute(request: Request, env: AirtableEnv & AuthEnv): Promise<Response> {
+async function handleRoute(request: Request, env: AirtableEnv & AuthEnv & CalendarEnv): Promise<Response> {
   try {
     // Every request must come from a signed-in Firebase user.
     const viewer = await getViewer(request, env);
@@ -53,6 +54,12 @@ async function handleRoute(request: Request, env: AirtableEnv & AuthEnv): Promis
       case 'PATCH tasks/:id': {
         const { status, actorId, note } = await body();
         return Response.json(await repo.updateTaskStatus(id, status, actorId, note, viewer.isAdmin));
+      }
+      case 'POST tasks/:id/calendar': {
+        const origin = request.headers.get('Origin') ?? '';
+        if (!corsHeaders(request, env)['Access-Control-Allow-Origin']) throw new HttpError(403, 'Calendar connection origin is not allowed.');
+        const { code } = await body();
+        return Response.json(await repo.connectTaskCalendar(id, viewer.email, code, origin));
       }
       case 'PATCH tasks/:id/assignment': {
         const { actorId, ...input } = await body();

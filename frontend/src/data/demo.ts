@@ -63,6 +63,7 @@ export type Task = {
   dependencyIds: string[];
   notes: string[];
   role?: string;
+  calendarSyncWarning?: string;
 };
 export const owners: Record<string, string> = {
   maya: "Maya Chen",
@@ -433,6 +434,11 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 // Same methods as the demo repository, backed by the server's Airtable routes (server/api.ts).
 export function createApiRepository() {
   return {
+    connectTaskCalendar: (id: string, code: string) =>
+      api<{ url?: string }>(`tasks/${encodeURIComponent(id)}/calendar`, {
+        method: "POST",
+        body: JSON.stringify({ code }),
+      }),
     addProgramNote: (programId: string, text: string) =>
       api<WorkspaceState["programNotes"][number]>(
         `programs/${encodeURIComponent(programId)}/notes`,
