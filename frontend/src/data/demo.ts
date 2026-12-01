@@ -358,10 +358,11 @@ export function createDemoRepository() {
       status: Status,
       actorId: string,
       note = "",
+      isAdmin = false,
     ) {
       const task = tasks.find((t) => t.id === id);
       if (!task) throw new Error("Task not found.");
-      if (task.ownerId !== actorId)
+      if (!isAdmin && task.ownerId !== actorId)
         throw new Error("Only the sample owner can edit this task.");
       if (!statuses.includes(status)) throw new Error("Invalid task status.");
       if (

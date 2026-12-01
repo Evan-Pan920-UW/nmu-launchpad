@@ -47,7 +47,7 @@ async function handleRoute(request: Request, env: AirtableEnv & AuthEnv): Promis
       case 'GET tasks/:id': return Response.json(await repo.getTask(id));
       case 'PATCH tasks/:id': {
         const { status, actorId, note } = await body();
-        return Response.json(await repo.updateTaskStatus(id, status, actorId, note));
+        return Response.json(await repo.updateTaskStatus(id, status, actorId, note, viewer.isAdmin));
       }
       case 'PATCH tasks/:id/assignment': {
         const { actorId, ...input } = await body();

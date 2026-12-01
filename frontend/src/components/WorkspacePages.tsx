@@ -1,3 +1,4 @@
+import { siteTypeLabels } from "../data/siteTypeLabels";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
@@ -136,7 +137,7 @@ export function ProjectsPage({
   return (
     <>
       <Title
-        title="All Projects"
+        title="All Programs"
         description="Track program readiness across all sites."
         action={create && (
           <button className="primary" onClick={create}>
@@ -162,7 +163,7 @@ export function ProjectsPage({
       <div className="filters">
         <input
           placeholder="Search program or location"
-          aria-label="Search projects"
+          aria-label="Search programs"
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
@@ -170,7 +171,7 @@ export function ProjectsPage({
           }}
         />
         <select
-          aria-label="Project site type"
+          aria-label="Program site type"
           value={siteType}
           onChange={(e) => {
             setSiteType(e.target.value);
@@ -178,11 +179,11 @@ export function ProjectsPage({
           }}
         >
           <option value="">Site type: All</option>
-          <option>YMCA</option>
-          <option>Non-YMCA</option>
+          <option value="YMCA">{siteTypeLabels.YMCA}</option>
+          <option value="Non-YMCA">{siteTypeLabels["Non-YMCA"]}</option>
         </select>
         <select
-          aria-label="Project owner"
+          aria-label="Program owner"
           value={owner}
           onChange={(e) => {
             setOwner(e.target.value);
@@ -197,7 +198,7 @@ export function ProjectsPage({
           ))}
         </select>
         <select
-          aria-label="Project blockers"
+          aria-label="Program blockers"
           value={blockedOnly}
           onChange={(e) => {
             setBlockedOnly(e.target.value);
@@ -248,7 +249,7 @@ export function ProjectsPage({
                     </button>
                   </td>
                   <td>{program.location}</td>
-                  <td>{program.siteType}</td>
+                  <td>{siteTypeLabels[program.siteType]}</td>
                   <td>{date(program.day1)}</td>
                   <td>
                     <div className="progress-cell">
@@ -274,7 +275,7 @@ export function ProjectsPage({
                       className="link"
                       onClick={() => openProject(program.id)}
                     >
-                      View project →
+                      View program →
                     </button>
                   </td>
                 </tr>
@@ -282,7 +283,7 @@ export function ProjectsPage({
             })}
           </tbody>
         </table>
-        {!visible.length && <Empty>No projects match this view.</Empty>}
+        {!visible.length && <Empty>No programs match this view.</Empty>}
       </div>
       <div className="pagination">
         <span>{visible.length} programs · Sorted by start date ↑</span>
@@ -417,7 +418,7 @@ export function HistoryPage({
   return (
     <>
       <Title
-        title="Project History"
+        title="Program History"
         description="A timestamped record of onboarding changes across your programs."
       />
       <div className="filters">
@@ -1007,11 +1008,11 @@ export function ProjectPage({
   return (
     <>
       <button className="link" onClick={back}>
-        ← All Projects
+        ← All Programs
       </button>
       <Title
         title={program.name}
-        description={`${program.location} · ${program.siteType} · Starts ${date(program.day1)}`}
+        description={`${program.location} · ${siteTypeLabels[program.siteType]} · Starts ${date(program.day1)}`}
       />
       <div className="detail-columns">
         <Card title="Program overview">
@@ -1064,13 +1065,13 @@ export function ProjectPage({
       <Card title="Task timeline">
         <div className="filters">
           <input
-            aria-label="Search project tasks"
+            aria-label="Search program tasks"
             placeholder="Search tasks"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
           <select
-            aria-label="Project task status"
+            aria-label="Program task status"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
           >
@@ -1179,10 +1180,10 @@ export function ProjectPage({
               </div>
             </form>
           )}
-          <small>Notes are timestamped in Project History.</small>
+          <small>Notes are timestamped in Program History.</small>
         </Card>
       </div>
-      <Card title="Recent project history">
+      <Card title="Recent program history">
         <HistoryTable
           events={state.history
             .filter((event) => event.programId === program.id)
@@ -1294,8 +1295,8 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
                 setTemplateId("");
               }}
             >
-              <option>YMCA</option>
-              <option>Non-YMCA</option>
+              <option value="YMCA">{siteTypeLabels.YMCA}</option>
+              <option value="Non-YMCA">{siteTypeLabels["Non-YMCA"]}</option>
             </select>
             <span className="badge draft">
               {rows.length} tasks · v{draft.templateVersions[siteType] ?? 1}
@@ -1327,7 +1328,7 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
             </button>
           </div>
           <div className="detail-columns">
-            <Card title={`${siteType} onboarding tasks`}>
+            <Card title={`${siteTypeLabels[siteType]} onboarding tasks`}>
               <div className="table-scroll">
                 <table>
                   <thead>
@@ -1743,7 +1744,7 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
                 <tbody>
                   {[
                     [
-                      "View project progress",
+                      "View program progress",
                       "All",
                       "All",
                       "Shared tasks only",

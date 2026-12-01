@@ -110,14 +110,8 @@ function SignIn() {
     <div className="auth-page">
       <form className="auth-card" onSubmit={submit}>
         <div className="brand">
-          <div className="brand-mark">
-            <img src="/assets/figma/logo.svg" alt="" />
-            <strong>NMU</strong>
-          </div>
-          <div>
-            <strong>No More Under</strong>
-            <span className="muted">Program onboarding</span>
-          </div>
+          <img className="brand-logo" src="/assets/nmu-logo.png" alt="No More Under" width={150} height={69} />
+          <span className="muted">Program onboarding</span>
         </div>
         <h1>Sign in</h1>
         <p className="muted">Use the account your NMU administrator created for you.</p>

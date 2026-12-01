@@ -1,3 +1,4 @@
+import { siteTypeLabels } from "./data/siteTypeLabels";
 import {
   AdminPage,
   BlockersPage,
@@ -315,21 +316,15 @@ export default function App({
     <div className={`app page-${page}`}>
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark">
-            <img src="/assets/figma/logo.svg" alt="" />
-            <strong>NMU</strong>
-          </div>
-          <div>
-            <strong>No More Under</strong>
-            <span className="muted">Program onboarding</span>
-          </div>
+          <img className="brand-logo" src="/assets/nmu-logo.png" alt="No More Under" width={150} height={69} />
+          <span className="muted">Program onboarding</span>
         </div>
         <nav aria-label="Main navigation">
           {(
             [
               ["dashboard", "Dashboard"],
               ["tasks", "My Tasks"],
-              ["programs", "All Projects"],
+              ["programs", "All Programs"],
             ] as const
           ).map(([key, label]) => {
             const active =
@@ -357,7 +352,7 @@ export default function App({
           {(
             [
               ["blockers", "Task Blockers", "blockers"],
-              ["history", "Project History", "history"],
+              ["history", "Program History", "history"],
             ] as const
           ).map(([key, label, icon]) => (
             <button
@@ -380,7 +375,7 @@ export default function App({
           )}
         </nav>
         <div className="workspace-context muted">
-          <strong>2027 Swim Safety Series</strong>
+          <strong>2027 Programs</strong>
           <p>{programs.length} active programs</p>
           <p>
             {dataSource === "mock"
@@ -406,7 +401,7 @@ export default function App({
       </aside>
       <div className="workspace">
         <div className="utility">
-          <span>Swim Safety Series / 2027</span>
+          <span>Program Onboarding / 2027</span>
           <div className="utility-tools">
             <button className="link" onClick={() => setShowAlerts(true)}>
               Alerts ({workspaceState.alerts.length})
@@ -497,6 +492,7 @@ export default function App({
             <TaskDetail
               key={selected.id}
               task={selected}
+              canEdit={isAdmin || selected.ownerId === sampleUser.id}
               program={programName(selected.programId)}
               allTasks={tasks}
               onBack={() => navigate("tasks")}
@@ -510,6 +506,7 @@ export default function App({
                   status,
                   sampleUser.id,
                   note,
+                  isAdmin,
                 );
                 setSelected(updated);
                 await refresh();
@@ -526,7 +523,7 @@ export default function App({
                     className="primary"
                     onClick={() => navigate("programs")}
                   >
-                    View all projects →
+                    View all programs →
                   </button>
                 }
               />
@@ -570,7 +567,7 @@ export default function App({
                       className="link"
                       onClick={() => navigate("programs")}
                     >
-                      All Projects →
+                      All Programs →
                     </button>
                   }
                 >
@@ -635,7 +632,7 @@ export default function App({
                     </div>
                   ))}
                   <button className="link" onClick={() => navigate("history")}>
-                    View project history →
+                    View program history →
                   </button>
                 </Panel>
                 <Panel title="In-app alerts">
@@ -674,7 +671,7 @@ export default function App({
             <>
               <Heading
                 title="Create Program"
-                breadcrumb="All Projects / New program"
+                breadcrumb="All Programs / New program"
                 subtitle="Enter program details, then review the generated tasks and timeline before creating the program."
               />
               <Steps />
@@ -733,7 +730,7 @@ export default function App({
                               setDraft({ ...draft, siteType: type })
                             }
                           />
-                          {type}
+                          {siteTypeLabels[type]}
                         </label>
                       ))}
                     </fieldset>
@@ -785,7 +782,7 @@ export default function App({
                     </table>
                   </Panel>
                   <Panel title="Site-specific templates">
-                    <p>YMCA and Non-YMCA are recorded as program details.</p>
+                    <p>The selected site type determines which task template is used.</p>
                     <p className="muted">
                       Each site type has its own editable task template. Changes
                       apply to new programs.
@@ -831,7 +828,7 @@ function Timeline({
     <>
       <Heading
         title="Review generated timeline"
-        breadcrumb="All Projects / New program / Review timeline"
+        breadcrumb="All Programs / New program / Review timeline"
         subtitle="Check owners, dependencies and due dates. Nothing is saved until you create the program."
       />
       <Steps review />
@@ -850,7 +847,7 @@ function Timeline({
           </div>
           <div>
             <small>Site type</small>
-            {draft.siteType}
+            {siteTypeLabels[draft.siteType]}
           </div>
           <div>
             <small>Start date</small>
@@ -1098,6 +1095,7 @@ function TasksView({
 
 function TaskDetail({
   task,
+  canEdit,
   program,
   allTasks,
   onBack,
@@ -1106,6 +1104,7 @@ function TaskDetail({
   history,
 }: {
   task: Task;
+  canEdit: boolean;
   program: string;
   allTasks: Task[];
   history: WorkspaceState["history"];
@@ -1198,7 +1197,7 @@ function TaskDetail({
               <div className="message info-message">
                 <Icon name="info" />
                 <span>
-                  You can edit your assigned task status and notes. Ownership,
+                  Task owners and admins can edit status and notes. Ownership,
                   deadlines and dependencies are read-only in this demo.
                 </span>
               </div>
@@ -1215,7 +1214,7 @@ function TaskDetail({
                   className="primary"
                   disabled={
                     busy ||
-                    task.ownerId !== sampleUser.id ||
+                    !canEdit ||
                     (status === task.status && !note.trim())
                   }
                   type="submit"

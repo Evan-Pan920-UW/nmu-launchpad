@@ -276,18 +276,17 @@ export function createAirtableRepository(env: AirtableEnv) {
       await recordHistory({ person: await personName(actorId), programId: session.id, event: 'Program created', detail: `${program.name}: ${tasks.length} tasks generated.` });
       return { program, tasks };
     },
-    async updateTaskStatus(id: string, status: Status, actorId: string, note = '') {
+    async updateTaskStatus(id: string, status: Status, actorId: string, note = '', isAdmin = false) {
       if (!statuses.includes(status)) throw new HttpError(400, 'Invalid task status.');
       const record = await find('Work', id, 'Task not found.');
       const assignee = first(record.fields.Assignee);
       const owner: AirtableRecord | undefined = assignee ? await airtable(`Users/${assignee}`) : undefined;
-      // Mock ownership check only; real permissions need server-side authentication.
-      if (!owner || text(owner.fields['Email Address']) !== actorId) throw new HttpError(403, 'Only the task owner can edit this task.');
+      if (!isAdmin && text(owner?.fields['Email Address']).toLowerCase() !== actorId.toLowerCase()) throw new HttpError(403, 'Only the task owner or an admin can edit this task.');
       const entry = String(note ?? '').trim().replace(/\n{2,}/g, '\n');
       const blocker = await openBlocker(id);
       if (blocker && status !== 'Blocked') throw new HttpError(400, 'Resolve the open blocker in Task Blockers before changing this status.');
       const task = await getTask(id);
-      const person = userName(owner) || actorId;
+      const person = await personName(actorId);
       if (status === 'Blocked' && !blocker) {
         await create('Blockers', [{ Reason: 'Owner marked blocked', Work: [id], Details: entry || 'The task owner marked this task as blocked.', 'Reported At': now(), 'Reported By': actorId }]);
         await recordHistory({ person, programId: task.programId, taskId: id, event: 'Blocker reported', detail: `${task.name}: ${entry || 'Owner marked blocked'}` });
