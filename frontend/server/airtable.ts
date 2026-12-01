@@ -276,6 +276,11 @@ export function createAirtableRepository(env: AirtableEnv) {
       await recordHistory({ person: await personName(actorId), programId: session.id, event: 'Program created', detail: `${program.name}: ${tasks.length} tasks generated.` });
       return { program, tasks };
     },
+    async updateProgramDay1(id: string, day1: string) {
+      if (typeof day1 !== 'string' || !validDate(day1)) throw new HttpError(400, 'Enter a valid start date.');
+      const session = await find('Session', id, 'Program not found.');
+      await update('Session', [{ id: session.id, fields: { 'Start Date': day1 } }]);
+    },
     async updateTaskStatus(id: string, status: Status, actorId: string, note = '', isAdmin = false) {
       if (!statuses.includes(status)) throw new HttpError(400, 'Invalid task status.');
       const record = await find('Work', id, 'Task not found.');

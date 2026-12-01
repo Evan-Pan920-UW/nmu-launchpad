@@ -454,6 +454,7 @@ export default function App({
               tasks={tasks}
               state={workspaceState}
               openTask={openTask}
+              editDay1={isAdmin ? (day1) => repository.updateProgramDay1(projectId, day1) : undefined}
               back={() => navigate("programs")}
               run={run}
             />

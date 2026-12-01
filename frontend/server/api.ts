@@ -26,7 +26,7 @@ async function handleRoute(request: Request, env: AirtableEnv & AuthEnv): Promis
     const route = `${request.method} ${[resource, id && (id === 'preview' ? 'preview' : ':id'), sub].filter(Boolean).join('/')}`;
     if (rest.length) return notFound();
     // Admin-only changes.
-    if (['POST programs', 'POST programs/preview', 'PUT settings', 'PATCH tasks/:id/assignment'].includes(route) && !viewer.isAdmin) {
+    if (['POST programs', 'POST programs/preview', 'PATCH programs/:id/day1', 'PUT settings', 'PATCH tasks/:id/assignment'].includes(route) && !viewer.isAdmin) {
       return Response.json({ error: 'Only admins can do this.' }, { status: 403 });
     }
     // The acting user is always the signed-in user; any actorId sent by the client is ignored.
@@ -38,6 +38,11 @@ async function handleRoute(request: Request, env: AirtableEnv & AuthEnv): Promis
       case 'POST programs': {
         const { actorId, ...input } = await body();
         return Response.json(await repo.createProgram(input, actorId), { status: 201 });
+      }
+      case 'PATCH programs/:id/day1': {
+        const { day1 } = await body();
+        await repo.updateProgramDay1(id, day1);
+        return Response.json({ day1 });
       }
       case 'POST programs/:id/notes': {
         const { text, actorId } = await body();

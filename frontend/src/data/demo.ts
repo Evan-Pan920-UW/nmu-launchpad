@@ -235,6 +235,12 @@ export function createDemoRepository() {
       });
       return clone({ program, tasks: generated });
     },
+    async updateProgramDay1(id: string, day1: string) {
+      if (!validDate(day1)) throw new Error("Enter a valid start date.");
+      const program = programs.find((item) => item.id === id);
+      if (!program) throw new Error("Program not found.");
+      program.day1 = day1;
+    },
     async addProgramNote(programId: string, text: string) {
       if (!programs.some((program) => program.id === programId) || !text.trim())
         throw new Error("Choose a program and enter a note.");
@@ -470,6 +476,11 @@ export function createApiRepository() {
       api<Task[]>("programs/preview", {
         method: "POST",
         body: JSON.stringify(input),
+      }),
+    updateProgramDay1: (id: string, day1: string) =>
+      api<Program>(`programs/${encodeURIComponent(id)}/day1`, {
+        method: "PATCH",
+        body: JSON.stringify({ day1 }),
       }),
     createProgram: (input: ProgramInput) =>
       api<{ program: Program; tasks: Task[] }>("programs", {

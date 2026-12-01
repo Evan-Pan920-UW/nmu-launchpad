@@ -983,6 +983,7 @@ export function ProjectPage({
   tasks,
   state,
   openTask,
+  editDay1,
   back,
   run,
 }: {
@@ -991,10 +992,13 @@ export function ProjectPage({
   tasks: Task[];
   state: WorkspaceState;
   openTask: (task: Task) => void;
+  editDay1?: (day1: string) => Promise<unknown>;
   back: () => void;
   run: (action: () => Promise<unknown>, message: string) => Promise<boolean>;
 }) {
   const [note, setNote] = useState("");
+  const [newDay1, setNewDay1] = useState<string | null>(null);
+  const [savingDay1, setSavingDay1] = useState(false);
   const [addingNote, setAddingNote] = useState(false);
   const [noteBusy, setNoteBusy] = useState(false);
   const related = tasks.filter((task) => task.programId === program.id);
@@ -1017,6 +1021,30 @@ export function ProjectPage({
       <div className="detail-columns">
         <Card title="Program overview">
           <p>Start: {date(program.day1)} · Coordinator: Maya Chen</p>
+          {editDay1 && newDay1 === null && (
+            <button onClick={() => setNewDay1(program.day1)}>Edit Day 1</button>
+          )}
+          {editDay1 && newDay1 !== null && (
+            <form onSubmit={async (event) => {
+              event.preventDefault();
+              setSavingDay1(true);
+              try {
+                if (await run(() => editDay1(newDay1), "Program start date updated.")) {
+                  setNewDay1(null);
+                }
+              } finally {
+                setSavingDay1(false);
+              }
+            }}>
+              <label>
+                Program start date (Day 1)
+                <input type="date" required value={newDay1} onChange={(event) => setNewDay1(event.target.value)} />
+              </label>
+              <p>Adjust existing deadlines separately in Assignments &amp; deadlines.</p>
+              <button type="submit" disabled={savingDay1 || !newDay1 || newDay1 === program.day1}>Save Day 1</button>
+              <button type="button" disabled={savingDay1} onClick={() => setNewDay1(null)}>Cancel</button>
+            </form>
+          )}
           <p>
             {related.filter((task) => task.status === "Completed").length} of{" "}
             {related.length} tasks complete ·{" "}
