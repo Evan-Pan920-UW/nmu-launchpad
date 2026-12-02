@@ -17,11 +17,11 @@ import {
   addDays,
   dataSource,
   isCurrentUser,
-  demoToday,
   ownerName,
   repository,
   sampleUser,
   statuses,
+  today,
 } from "./data/demo";
 import type { Program, ProgramInput, Status, Task, Viewer } from "./data/demo";
 import { Icon } from "./components/Icon";
@@ -46,11 +46,20 @@ const date = (value: string) =>
     timeZone: "UTC",
   });
 const isOpen = (task: Task) => task.status !== "Completed";
-const overdue = (task: Task) => isOpen(task) && task.dueDate < demoToday;
+const overdue = (task: Task) => isOpen(task) && task.dueDate < today();
 const dueSoon = (task: Task) =>
   isOpen(task) &&
-  task.dueDate >= demoToday &&
-  task.dueDate <= addDays(demoToday, 7);
+  task.dueDate >= today() &&
+  task.dueDate <= addDays(today(), 7);
+// Header/dashboard date, e.g. "Mon, Mar 1, 2027".
+const todayLabel = (weekday: "short" | "long", month: "short" | "long") =>
+  new Date(`${today()}T12:00:00Z`).toLocaleDateString("en-US", {
+    weekday,
+    month,
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 function Badge({ children }: { children: ReactNode }) {
   const tone =
     children === "Blocked"
@@ -417,7 +426,7 @@ export default function App({
             <span className="demo-label">
               {dataSource === "mock" ? "Mock demo" : "Airtable"}
             </span>
-            <span className="utility-date">Mon, Mar 1, 2027</span>
+            <span className="utility-date">{todayLabel("short", "short")}</span>
           </div>
         </div>
         <main className={page === "tasks" ? "tasks-main" : ""}>
@@ -529,7 +538,7 @@ export default function App({
             <>
               <Heading
                 title="Dashboard"
-                subtitle="Your program readiness at a glance · Monday, March 1, 2027"
+                subtitle={`Your program readiness at a glance · ${todayLabel("long", "long")}`}
                 action={
                   <button
                     className="primary"
@@ -1065,7 +1074,7 @@ function TasksView({
                 <td className={`task-date ${overdue(t) ? "overdue-date" : ""}`}>
                   {date(t.dueDate)}
                   {overdue(t) && <small>Overdue</small>}
-                  {t.dueDate === demoToday && <small>Due today</small>}
+                  {t.dueDate === today() && <small>Due today</small>}
                 </td>
                 <td>
                   {t.dependencyIds.length

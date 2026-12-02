@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
   dataSource,
-  demoToday,
   ownerName,
   repository,
   statuses,
+  today,
 } from "../data/demo";
 import type { Program, Status, Task } from "../data/demo";
 import type {
@@ -1093,7 +1093,7 @@ export function ProjectPage({
             {
               related.filter(
                 (task) =>
-                  task.status !== "Completed" && task.dueDate < demoToday,
+                  task.status !== "Completed" && task.dueDate < today(),
               ).length
             }{" "}
             overdue tasks

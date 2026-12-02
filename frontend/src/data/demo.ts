@@ -43,6 +43,12 @@ export function setTokenProvider(provider: () => Promise<string>) {
 const apiBase = (import.meta.env?.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
 // Fixed walkthrough date keeps seed tasks and Figma overdue states reproducible.
 export const demoToday = "2027-03-01";
+// Today's date (YYYY-MM-DD, the viewer's local day) for overdue and due-soon checks.
+// Real data uses the actual date; the mock demo stays on demoToday so its walkthrough does not change.
+export const today = () =>
+  dataSource === "airtable"
+    ? new Date().toLocaleDateString("en-CA")
+    : demoToday;
 export type ProgramInput = {
   name: string;
   location: string;
