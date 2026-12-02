@@ -7,7 +7,9 @@ export type AuthEnv = {
   ALLOWED_ORIGINS?: string;
 };
 
-export type Viewer = { email: string; isAdmin: boolean };
+export type Access = 'Admin' | 'Staff' | 'External partner';
+// access and sharedTaskIds are filled in from Airtable Users by repo.authorizeViewer.
+export type Viewer = { email: string; isAdmin: boolean; access?: Access; sharedTaskIds?: string[] };
 
 // Google's public keys for Firebase ID tokens (cached by jose between requests).
 const firebaseKeys = createRemoteJWKSet(

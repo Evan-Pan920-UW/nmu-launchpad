@@ -27,6 +27,9 @@ export const sampleUser = {
   id: dataSource === "airtable" ? "maya@example.org" : "maya",
   name: "Maya Chen",
 };
+// Emails are compared case-insensitively: Airtable may store "Maya@Example.org" while Firebase signs in "maya@example.org".
+export const isCurrentUser = (id: string) =>
+  !!id && id.toLowerCase() === sampleUser.id.toLowerCase();
 export function setCurrentUser(email: string, name: string) {
   if (dataSource === "airtable") sampleUser.id = email;
   sampleUser.name = name;
@@ -241,6 +244,7 @@ export function createDemoRepository() {
       const program = programs.find((item) => item.id === id);
       if (!program) throw new Error("Program not found.");
       program.day1 = day1;
+      return clone(program);
     },
     async addProgramNote(programId: string, text: string) {
       if (!programs.some((program) => program.id === programId) || !text.trim())
@@ -505,8 +509,17 @@ export function createApiRepository() {
       }),
   };
 }
-export type Viewer = { email: string; isAdmin: boolean };
-// Who is signed in and whether they are an admin. In Airtable mode the server decides (ADMIN_EMAILS);
+export type Access = "Admin" | "Staff" | "External partner";
+// Same shape as the server's Viewer (server/auth.ts). access and sharedTaskIds come from Airtable Users.
+export type Viewer = {
+  email: string;
+  isAdmin: boolean;
+  access?: Access;
+  sharedTaskIds?: string[];
+};
+export const accessOf = (viewer: Viewer): Access =>
+  viewer.isAdmin ? "Admin" : (viewer.access ?? "Staff");
+// Who is signed in and what they may do. In Airtable mode the server decides (ADMIN_EMAILS + Users.Rights);
 // the mock demo has no server, so it uses VITE_ADMIN_EMAILS instead.
 export async function fetchViewer(email: string): Promise<Viewer> {
   if (dataSource === "airtable") return api<Viewer>("me");
@@ -514,7 +527,8 @@ export async function fetchViewer(email: string): Promise<Viewer> {
     .split(",")
     .map((value: string) => value.trim().toLowerCase())
     .filter(Boolean);
-  return { email, isAdmin: admins.includes(email.toLowerCase()) };
+  const isAdmin = admins.includes(email.toLowerCase());
+  return { email, isAdmin, access: isAdmin ? "Admin" : "Staff", sharedTaskIds: [] };
 }
 // Pages never mutate seed records.
 export const repository =

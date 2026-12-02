@@ -13,8 +13,10 @@ import type { WorkspaceState } from "./data/workspace";
 import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
+  accessOf,
   addDays,
   dataSource,
+  isCurrentUser,
   demoToday,
   ownerName,
   repository,
@@ -159,6 +161,11 @@ export default function App({
   const [showAlerts, setShowAlerts] = useState(false);
   // Admin pages are shown only to accounts listed in ADMIN_EMAILS.
   const isAdmin = viewer.isAdmin;
+  // External partners see only tasks shared with them; the server also refuses their notes and blocker changes.
+  const access = accessOf(viewer);
+  const isPartner = access === "External partner";
+  // Same rule as the server: the task owner or an admin.
+  const canEditTask = (task: Task) => isAdmin || isCurrentUser(task.ownerId);
   const [page, setPage] = useState<Page>("tasks");
   const [programs, setPrograms] = useState<Program[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -209,7 +216,7 @@ export default function App({
     refresh().catch((e) => setError(String(e)));
   }, []);
   const mine = tasks
-    .filter((t) => t.ownerId === sampleUser.id)
+    .filter((t) => isCurrentUser(t.ownerId))
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   function navigate(next: Page) {
     setPage(next);
@@ -395,7 +402,7 @@ export default function App({
           <div>
             <strong>{sampleUser.name}</strong>
             <p className="muted">
-              {isAdmin ? "Administrator" : "Staff"} · {viewer.email}
+              {isAdmin ? "Administrator" : access} · {viewer.email}
             </p>
           </div>
         </div>
@@ -431,6 +438,7 @@ export default function App({
               tasks={tasks}
               run={run}
               openTask={openTask}
+              canEditTask={isPartner ? () => false : canEditTask}
             />
           )}
           {page === "history" && (
@@ -458,6 +466,7 @@ export default function App({
               editDay1={isAdmin ? (day1) => repository.updateProgramDay1(projectId, day1) : undefined}
               back={() => navigate("programs")}
               run={run}
+              canAddNote={!isPartner}
             />
           )}
           {showAlerts && (
@@ -494,7 +503,8 @@ export default function App({
             <TaskDetail
               key={selected.id}
               task={selected}
-              canEdit={isAdmin || selected.ownerId === sampleUser.id}
+              canEdit={canEditTask(selected)}
+              canReportBlocker={!isPartner}
               program={programName(selected.programId)}
               allTasks={tasks}
               onBack={() => navigate("tasks")}
@@ -1104,9 +1114,11 @@ function TaskDetail({
   onSave,
   onReportBlocker,
   history,
+  canReportBlocker,
 }: {
   task: Task;
   canEdit: boolean;
+  canReportBlocker: boolean;
   program: string;
   allTasks: Task[];
   history: WorkspaceState["history"];
@@ -1170,7 +1182,7 @@ function TaskDetail({
                   Owner
                   <input
                     readOnly
-                    value={`${ownerName(task.ownerId)}${task.ownerId === sampleUser.id ? " (you)" : ""}`}
+                    value={`${ownerName(task.ownerId)}${isCurrentUser(task.ownerId) ? " (you)" : ""}`}
                   />
                 </label>
                 <label>
@@ -1226,9 +1238,11 @@ function TaskDetail({
                 <button type="button" onClick={onBack}>
                   Cancel
                 </button>
-                <button type="button" onClick={onReportBlocker}>
-                  Report / review blocker
-                </button>
+                {canReportBlocker && (
+                  <button type="button" onClick={onReportBlocker}>
+                    Report / review blocker
+                  </button>
+                )}
               </div>
               {message && <p role="status">{message}</p>}
             </Panel>
@@ -1289,7 +1303,7 @@ function TaskDetail({
             )}
           </Panel>
           <Panel title="Reminders">
-            {dataSource === "airtable" && task.ownerId.toLowerCase() === sampleUser.id.toLowerCase() && (
+            {dataSource === "airtable" && isCurrentUser(task.ownerId) && (
               <TaskCalendarButton taskId={task.id} />
             )}
             <p className="muted">

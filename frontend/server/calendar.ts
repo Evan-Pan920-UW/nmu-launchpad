@@ -8,6 +8,10 @@ export type CalendarEnv = {
   GOOGLE_CALENDAR_TOKEN_KEY?: string;
 };
 
+const endpoint = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+// Google event IDs allow a-v and 0-9; a hex digest fits.
+const eventId = (context: string) => createHash('sha256').update(context).digest('hex');
+
 export function createCalendar(env: CalendarEnv) {
   const { GOOGLE_CALENDAR_CLIENT_ID: client_id, GOOGLE_CALENDAR_CLIENT_SECRET: client_secret, GOOGLE_CALENDAR_TOKEN_KEY: key } = env;
   if (!client_id || !client_secret || !key || !/^[0-9a-f]{64}$/i.test(key)) {
@@ -29,25 +33,39 @@ export function createCalendar(env: CalendarEnv) {
     return await response.json() as { access_token: string; refresh_token?: string };
   }
 
+  function seal(refreshToken: string, context: string) {
+    const nonce = randomBytes(12);
+    const cipher = createCipheriv('aes-256-gcm', encryptionKey, nonce);
+    cipher.setAAD(Buffer.from(context));
+    const encrypted = Buffer.concat([cipher.update(refreshToken, 'utf8'), cipher.final()]);
+    return Buffer.concat([nonce, cipher.getAuthTag(), encrypted]).toString('base64url');
+  }
+  function unseal(encryptedToken: string, context: string) {
+    const packed = Buffer.from(encryptedToken, 'base64url');
+    const decipher = createDecipheriv('aes-256-gcm', encryptionKey, packed.subarray(0, 12));
+    decipher.setAAD(Buffer.from(context));
+    decipher.setAuthTag(packed.subarray(12, 28));
+    return Buffer.concat([decipher.update(packed.subarray(28)), decipher.final()]).toString('utf8');
+  }
+
   return {
-    async authorize(code: string, origin: string, context: string) {
-      const { refresh_token } = await token({ code, redirect_uri: origin, grant_type: 'authorization_code' });
-      if (!refresh_token) throw new Error('Google did not grant offline access. Reconnect Google Calendar and try again.');
-      const nonce = randomBytes(12);
-      const cipher = createCipheriv('aes-256-gcm', encryptionKey, nonce);
-      cipher.setAAD(Buffer.from(context));
-      const encrypted = Buffer.concat([cipher.update(refresh_token, 'utf8'), cipher.final()]);
-      return Buffer.concat([nonce, cipher.getAuthTag(), encrypted]).toString('base64url');
+    // Exchanges a Google Identity Services popup code. Popup codes must be redeemed with redirect_uri "postmessage".
+    // Google only returns a refresh token on first consent, so `previous` (another task's connection for the same user)
+    // is re-sealed for this task when none comes back.
+    async authorize(code: string, context: string, previous?: { encryptedToken: string; context: string }) {
+      const { refresh_token } = await token({ code, redirect_uri: 'postmessage', grant_type: 'authorization_code' });
+      let refreshToken = refresh_token;
+      if (!refreshToken && previous) {
+        try { refreshToken = unseal(previous.encryptedToken, previous.context); } catch { /* fall through */ }
+      }
+      if (!refreshToken) throw new Error('Google did not grant offline access. Remove Launchpad from your Google account permissions, then reconnect Google Calendar.');
+      return seal(refreshToken, context);
     },
+    // The event ID is derived from the task and owner, so every sync updates the same event instead of adding one.
     async sync(task: Task, encryptedToken: string, context: string) {
-      const packed = Buffer.from(encryptedToken, 'base64url');
-      const decipher = createDecipheriv('aes-256-gcm', encryptionKey, packed.subarray(0, 12));
-      decipher.setAAD(Buffer.from(context));
-      decipher.setAuthTag(packed.subarray(12, 28));
-      const refresh_token = Buffer.concat([decipher.update(packed.subarray(28)), decipher.final()]).toString('utf8');
+      const refresh_token = unseal(encryptedToken, context);
       const { access_token } = await token({ refresh_token, grant_type: 'refresh_token' });
-      const id = createHash('sha256').update(context).digest('hex');
-      const endpoint = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+      const id = eventId(context);
       const event = {
         summary: `Launchpad: ${task.name}`,
         start: { date: task.dueDate },
@@ -67,6 +85,16 @@ export function createCalendar(env: CalendarEnv) {
       if (!response.ok) throw new Error('Could not update the Google Calendar event.');
       const saved = await response.json() as { htmlLink?: string };
       return { url: saved.htmlLink };
+    },
+    // Removes the task's event from the connected owner's calendar (used when the task is reassigned).
+    async remove(encryptedToken: string, context: string) {
+      const refresh_token = unseal(encryptedToken, context);
+      const { access_token } = await token({ refresh_token, grant_type: 'refresh_token' });
+      const response = await fetch(`${endpoint}/${eventId(context)}`, {
+        method: 'DELETE', headers: { Authorization: `Bearer ${access_token}` }, signal: AbortSignal.timeout(8000),
+      });
+      // 404/410: already gone.
+      if (!response.ok && response.status !== 404 && response.status !== 410) throw new Error('Could not remove the Google Calendar event.');
     },
   };
 }

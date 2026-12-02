@@ -14,7 +14,7 @@ function devApi(env: Record<string, string>): Plugin {
           for await (const chunk of req) chunks.push(chunk);
           const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
           const request = new Request(new URL(req.url, 'http://localhost'), {
-            method: req.method, headers: { 'content-type': req.headers['content-type'] ?? 'application/json', authorization: req.headers.authorization ?? '' }, body: hasBody ? Buffer.concat(chunks) : undefined,
+            method: req.method, headers: { 'content-type': req.headers['content-type'] ?? 'application/json', authorization: req.headers.authorization ?? '', origin: req.headers.origin ?? '' }, body: hasBody ? Buffer.concat(chunks) : undefined,
           });
           const response = await handleApi(request, env);
           res.statusCode = response.status;

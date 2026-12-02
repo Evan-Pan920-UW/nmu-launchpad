@@ -48,13 +48,13 @@ const roles = await ensureTable('Roles', [
   { name: 'Status', type: 'singleSelect', options: choices('Active', 'Inactive') },
   { name: 'Templates', type: 'multipleRecordLinks', options: link(templates) },
 ]);
-// Assumption: Rights choices are not visible in NMU's sample; Admin/Staff/Viewer is a placeholder to confirm.
+// Rights matches the app's access levels (server/airtable.ts authorizeViewer); Users.Status also takes Revoked from Settings.
 const users = await ensureTable('Users', [
   { name: 'Email Address', type: 'email' },
   { name: 'First Name', type: 'singleLineText' },
   { name: 'Last Name', type: 'singleLineText' },
-  { name: 'Status', type: 'singleSelect', options: choices('Active', 'Inactive') },
-  { name: 'Rights', type: 'singleSelect', options: choices('Admin', 'Staff', 'Viewer') },
+  { name: 'Status', type: 'singleSelect', options: choices('Active', 'Inactive', 'Revoked') },
+  { name: 'Rights', type: 'singleSelect', options: choices('Admin', 'Staff', 'External partner') },
   { name: 'Roles', type: 'multipleRecordLinks', options: link(roles) },
 ]);
 // Days = how many days before the session start the step is due (assumption to confirm with NMU).

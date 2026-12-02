@@ -1,4 +1,5 @@
 import { createCalendar, type CalendarEnv } from './calendar.js';
+import type { Access, Viewer } from './auth.js';
 // Server-only Airtable repository. Never import this from browser code: it reads the Airtable token.
 // Follows NMU's base structure: Template List → Steps (Days, Roles, Dependancies) define a timeline;
 // Region → Site → Session is a project ("program" in the app); Work is one Step for one Session.
@@ -95,7 +96,7 @@ export function createAirtableRepository(env: AirtableEnv & CalendarEnv) {
 
   const userName = (user?: AirtableRecord) => user ? [text(user.fields['First Name']), text(user.fields['Last Name'])].filter(Boolean).join(' ') : '';
   const userByEmail = (users: AirtableRecord[], email: string) => users.find(u => text(u.fields['Email Address']).toLowerCase() === email.trim().toLowerCase());
-  // Mock identity only: the client sends the acting user's email until Google sign-in exists.
+  // actorId is the signed-in user's email (set by server/api.ts from the Firebase token).
   async function personName(actorId: unknown) {
     const email = String(actorId ?? '').trim();
     if (!email) return 'Unknown user';
@@ -129,6 +130,10 @@ export function createAirtableRepository(env: AirtableEnv & CalendarEnv) {
         notes: splitNotes(w.fields.Notes),
       };
     });
+  }
+  // Same rule everywhere a task changes: its owner or an admin.
+  function assertCanEdit(task: Task, actorId: unknown, isAdmin: boolean) {
+    if (!isAdmin && task.ownerId.toLowerCase() !== String(actorId ?? '').toLowerCase()) throw new HttpError(403, 'Only the task owner or an admin can edit this task.');
   }
   async function getTask(id: string) {
     const task = isRecordId(id) && (await loadTasks()).find(t => t.id === id);
@@ -226,6 +231,18 @@ export function createAirtableRepository(env: AirtableEnv & CalendarEnv) {
   }
 
   return {
+    // Only active people in the Users table may use the app. ADMIN_EMAILS (already in viewer.isAdmin) always gets in,
+    // so admins cannot lock themselves out; Users.Rights = Admin also grants admin.
+    // Rights: Admin | Staff (default) | External partner (sees only tasks shared with them or assigned to them).
+    async authorizeViewer(viewer: Viewer): Promise<Viewer> {
+      const [user] = await list('Users', { filterByFormula: `LOWER({Email Address}) = ${quote(viewer.email.toLowerCase())}`, maxRecords: '1' });
+      const active = !!user && (text(user.fields.Status) || 'Active') === 'Active';
+      if (!active && !viewer.isAdmin) throw new HttpError(403, 'Your account does not have access to Launchpad. Ask an admin to add you.');
+      const rights = active ? text(user?.fields.Rights) : '';
+      const isAdmin = viewer.isAdmin || rights === 'Admin';
+      const access: Access = isAdmin ? 'Admin' : rights === 'External partner' ? 'External partner' : 'Staff';
+      return { email: viewer.email, isAdmin, access, sharedTaskIds: active ? ids(user?.fields['Shared Tasks']) : [] };
+    },
     async listPrograms() {
       const [sessions, sites, templates] = await Promise.all([list('Session', { 'sort[0][field]': 'Start Date' }), list('Site'), list('Template List')]);
       const siteMap = byId(sites);
@@ -241,7 +258,7 @@ export function createAirtableRepository(env: AirtableEnv & CalendarEnv) {
     },
     async listTasks(ownerId?: string) {
       const tasks = await loadTasks();
-      return ownerId ? tasks.filter(t => t.ownerId === ownerId) : tasks;
+      return ownerId ? tasks.filter(t => t.ownerId.toLowerCase() === ownerId.toLowerCase()) : tasks;
     },
     getTask,
     async previewProgram(input: ProgramInput) {
@@ -277,10 +294,16 @@ export function createAirtableRepository(env: AirtableEnv & CalendarEnv) {
       await recordHistory({ person: await personName(actorId), programId: session.id, event: 'Program created', detail: `${program.name}: ${tasks.length} tasks generated.` });
       return { program, tasks };
     },
-    async updateProgramDay1(id: string, day1: string) {
+    // Existing task deadlines are left alone; admins adjust them in Assignments & deadlines.
+    async updateProgramDay1(id: string, day1: string, actorId?: string) {
       if (typeof day1 !== 'string' || !validDate(day1)) throw new HttpError(400, 'Enter a valid start date.');
       const session = await find('Session', id, 'Program not found.');
+      const before = text(session.fields['Start Date']);
       await update('Session', [{ id: session.id, fields: { 'Start Date': day1 } }]);
+      const program = (await this.listPrograms()).find(p => p.id === session.id);
+      if (!program) throw new HttpError(404, 'Program not found.');
+      if (before !== day1) await recordHistory({ person: await personName(actorId), programId: session.id, event: 'Program start date changed', detail: `${program.name}: ${before || 'none'} → ${day1}.` });
+      return program;
     },
     async updateTaskStatus(id: string, status: Status, actorId: string, note = '', isAdmin = false) {
       if (!statuses.includes(status)) throw new HttpError(400, 'Invalid task status.');
@@ -326,8 +349,9 @@ export function createAirtableRepository(env: AirtableEnv & CalendarEnv) {
       await recordHistory({ person, programId, event: 'Note added', detail: body });
       return toNote(record);
     },
-    async reportBlocker(taskId: string, reason: string, details: string, actorId?: string) {
+    async reportBlocker(taskId: string, reason: string, details: string, actorId: string, isAdmin = false) {
       const task = await getTask(taskId);
+      assertCanEdit(task, actorId, isAdmin);
       if (task.status === 'Completed') throw new HttpError(400, 'Choose an open task.');
       const [cleanReason, cleanDetails] = [String(reason ?? '').trim(), String(details ?? '').trim()];
       if (!cleanReason || !cleanDetails) throw new HttpError(400, 'Enter a reason and details.');
@@ -337,7 +361,7 @@ export function createAirtableRepository(env: AirtableEnv & CalendarEnv) {
       await recordHistory({ person: await personName(actorId), programId: task.programId, taskId, event: 'Blocker reported', detail: `${task.name}: ${cleanReason}. ${cleanDetails}` });
       return toBlocker(record);
     },
-    async resolveBlocker(id: string, input: ResolveInput, actorId?: string) {
+    async resolveBlocker(id: string, input: ResolveInput, actorId: string, isAdmin = false) {
       const blocker = toBlocker(await find('Blockers', id, 'Open blocker not found.'));
       if (blocker.resolvedAt) throw new HttpError(400, 'Open blocker not found.');
       const resolution = String(input?.resolution ?? '').trim();
@@ -345,18 +369,28 @@ export function createAirtableRepository(env: AirtableEnv & CalendarEnv) {
       if (!resolution || !['Not Started', 'In Progress', 'Completed'].includes(input?.status)) throw new HttpError(400, 'Enter a resolution and a new task status.');
       if (supportingUrl && !/^https?:\/\//i.test(supportingUrl)) throw new HttpError(400, 'Enter an http or https document link.');
       const task = await getTask(blocker.taskId);
+      assertCanEdit(task, actorId, isAdmin);
+      const work = await find('Work', task.id, 'Task not found.');
       const [record] = await update('Blockers', [{ id, fields: { 'Resolved At': now(), Resolution: resolution, 'Supporting URL': supportingUrl || null } }]);
-      await update('Work', [{ id: task.id, fields: { Status: input.status, 'Completed Date': input.status === 'Completed' ? now().slice(0, 10) : null } }]);
+      // Keep an earlier completion date rather than overwriting it with today.
+      const completed = input.status === 'Completed' ? text(work.fields['Completed Date']) || now().slice(0, 10) : null;
+      await update('Work', [{ id: task.id, fields: { Status: input.status, 'Completed Date': completed } }]);
       await recordHistory({ person: await personName(actorId), programId: task.programId, taskId: task.id, event: 'Blocker resolved', detail: `${task.name}: ${resolution} Status → ${input.status}.` });
       return toBlocker(record);
     },
-    async connectTaskCalendar(id: string, actorId: string, code: string, origin: string) {
+    async connectTaskCalendar(id: string, actorId: string, code: string) {
       const task = await getTask(id);
-      if (task.ownerId.toLowerCase() !== actorId.toLowerCase()) throw new HttpError(403, 'Only the task owner can connect their calendar.');
-      if (typeof code !== 'string' || !code || !origin) throw new HttpError(400, 'Missing Google authorization.');
-      const context = `${id}:${actorId.toLowerCase()}`;
+      const owner = actorId.toLowerCase();
+      if (task.ownerId.toLowerCase() !== owner) throw new HttpError(403, 'Only the task owner can connect their calendar.');
+      if (typeof code !== 'string' || !code) throw new HttpError(400, 'Missing Google authorization.');
+      const context = `${id}:${owner}`;
       const calendar = createCalendar(env);
-      const encryptedToken = await calendar.authorize(code, origin, context);
+      // Reuse this user's refresh token from another task if Google does not issue a new one.
+      const connected = await list('Work', { filterByFormula: `{Calendar Connection} != ''` });
+      const previous = connected.map(r => {
+        try { return { id: r.id, ...JSON.parse(text(r.fields['Calendar Connection'])) as { owner: string; encryptedToken: string } }; } catch { return undefined; }
+      }).find(c => c && c.owner === owner && c.id !== id);
+      const encryptedToken = await calendar.authorize(code, context, previous && { encryptedToken: previous.encryptedToken, context: `${previous.id}:${owner}` });
       const event = await calendar.sync(task, encryptedToken, context);
       await update('Work', [{ id, fields: { 'Calendar Connection': JSON.stringify({ owner: actorId.toLowerCase(), encryptedToken }) } }]);
       return event;
@@ -369,7 +403,7 @@ export function createAirtableRepository(env: AirtableEnv & CalendarEnv) {
       const task = tasks.find(t => t.id === id);
       if (!task) throw new HttpError(404, 'Task not found.');
       const owner = userByEmail(users, String(input?.ownerId ?? ''));
-      if (!owner || owner.fields.Status !== 'Active') throw new HttpError(400, 'Choose an active owner.');
+      if (!owner || (text(owner.fields.Status) || 'Active') !== 'Active') throw new HttpError(400, 'Choose an active owner.');
       const dependencyIds = ids(input?.dependencyIds);
       badRequest(() => assertDependencies(tasks, id, dependencyIds));
       const before = `${task.ownerId}, ${task.dueDate}`;
@@ -379,13 +413,24 @@ export function createAirtableRepository(env: AirtableEnv & CalendarEnv) {
       const record = await find('Work', id, 'Task not found.');
       const connection = text(record.fields['Calendar Connection']);
       if (connection && (task.dueDate !== updated.dueDate || task.ownerId !== updated.ownerId)) {
-        try {
-          const { owner, encryptedToken } = JSON.parse(connection) as { owner: string; encryptedToken: string };
-          if (owner === updated.ownerId.toLowerCase()) {
-            await createCalendar(env).sync(updated, encryptedToken, `${id}:${owner}`);
+        let stored: { owner: string; encryptedToken: string } | undefined;
+        try { stored = JSON.parse(connection); } catch { /* unreadable: treated as disconnected below */ }
+        if (stored && stored.owner === updated.ownerId.toLowerCase()) {
+          // Same owner: move the existing event to the new due date.
+          try {
+            await createCalendar(env).sync(updated, stored.encryptedToken, `${id}:${stored.owner}`);
+          } catch {
+            return { ...updated, calendarSyncWarning: 'Assignment saved. Google Calendar sync failed. Reconnect the task calendar to retry.' };
           }
-        } catch {
-          return { ...updated, calendarSyncWarning: 'Assignment saved. Google Calendar sync failed. Reconnect the task calendar to retry.' };
+        } else {
+          // New owner: take the event off the previous owner's calendar and drop their connection.
+          // The new owner connects their own calendar from the task.
+          let removed = true;
+          if (stored) {
+            try { await createCalendar(env).remove(stored.encryptedToken, `${id}:${stored.owner}`); } catch { removed = false; }
+          }
+          await update('Work', [{ id, fields: { 'Calendar Connection': null } }]);
+          if (!removed) return { ...updated, calendarSyncWarning: 'Assignment saved. The previous owner\'s Google Calendar event could not be removed.' };
         }
       }
       return updated;

@@ -514,20 +514,36 @@ export function BlockersPage({
   tasks,
   run,
   openTask,
+  canEditTask,
 }: {
   state: WorkspaceState;
   programs: Program[];
   tasks: Task[];
   run: (action: () => Promise<unknown>, message: string) => Promise<boolean>;
   openTask: (task: Task) => void;
+  // Blockers can be reported or resolved only by the task owner or an admin (enforced by the server too).
+  canEditTask: (task: Task) => boolean;
 }) {
+  const reportable = tasks.filter(
+    (task) =>
+      canEditTask(task) &&
+      task.status !== "Completed" &&
+      !state.blockers.some(
+        (blocker) => blocker.taskId === task.id && !blocker.resolvedAt,
+      ),
+  );
+  const reportablePrograms = programs.filter((p) =>
+    reportable.some((task) => task.programId === p.id),
+  );
   const [tab, setTab] = useState("Open");
   const [search, setSearch] = useState("");
   const [program, setProgram] = useState("");
   const [owner, setOwner] = useState("");
   const [reported, setReported] = useState("all");
   const [modal, setModal] = useState<"report" | Blocker | null>(null);
-  const [programId, setProgramId] = useState(programs[0]?.id ?? "");
+  const [programId, setProgramId] = useState(
+    reportablePrograms[0]?.id ?? "",
+  );
   const [taskId, setTaskId] = useState("");
   const [reason, setReason] = useState("Awaiting insurance");
   const [details, setDetails] = useState("");
@@ -536,14 +552,7 @@ export function BlockersPage({
   const [status, setStatus] = useState<Status>("In Progress");
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
-  const available = tasks.filter(
-    (task) =>
-      task.programId === programId &&
-      task.status !== "Completed" &&
-      !state.blockers.some(
-        (blocker) => blocker.taskId === task.id && !blocker.resolvedAt,
-      ),
-  );
+  const available = reportable.filter((task) => task.programId === programId);
   const selectedId = available.some((task) => task.id === taskId)
     ? taskId
     : (available[0]?.id ?? "");
@@ -608,16 +617,20 @@ export function BlockersPage({
         title="Task Blockers"
         description="Track delays and help your team move programs forward."
         action={
-          <button
-            className="primary"
-            onClick={() => {
-              setModal("report");
-              setDetails("");
-              setFormError("");
-            }}
-          >
-            + Report blocker
-          </button>
+          reportable.length > 0 && (
+            <button
+              className="primary"
+              onClick={() => {
+                setModal("report");
+                if (!reportablePrograms.some((p) => p.id === programId))
+                  setProgramId(reportablePrograms[0]?.id ?? "");
+                setDetails("");
+                setFormError("");
+              }}
+            >
+              + Report blocker
+            </button>
+          )
         }
       />
       <div className="tabs">
@@ -743,7 +756,7 @@ export function BlockersPage({
                     />
                   </td>
                   <td>
-                    {!blocker.resolvedAt && (
+                    {!blocker.resolvedAt && task && canEditTask(task) && (
                       <button
                         className="link"
                         onClick={() => {
@@ -830,7 +843,7 @@ export function BlockersPage({
                       setTaskId("");
                     }}
                   >
-                    {programs.map((p) => (
+                    {reportablePrograms.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name}
                       </option>
@@ -987,7 +1000,9 @@ export function ProjectPage({
   editDay1,
   back,
   run,
+  canAddNote,
 }: {
+  canAddNote: boolean;
   program: Program;
   programs: Program[];
   tasks: Task[];
@@ -1155,9 +1170,11 @@ export function ProjectPage({
         <Card
           title="Program notes"
           action={
-            <button className="link" onClick={() => setAddingNote(!addingNote)}>
-              + Add note
-            </button>
+            canAddNote && (
+              <button className="link" onClick={() => setAddingNote(!addingNote)}>
+                + Add note
+              </button>
+            )
           }
         >
           {state.programNotes

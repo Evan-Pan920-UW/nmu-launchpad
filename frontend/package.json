@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "build:firebase": "tsc --noEmit && vite build --mode firebase",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "tsx --test src/data/demo.test.ts",
+    "test": "tsx --test src/data/demo.test.ts server/api.test.ts",
     "airtable:setup": "node --experimental-strip-types --env-file=.env.local scripts/setup-airtable.ts"
   },
   "dependencies": {
