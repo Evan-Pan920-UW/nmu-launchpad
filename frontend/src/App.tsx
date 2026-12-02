@@ -1,4 +1,6 @@
 import { TaskCalendarButton } from "./components/TaskCalendarButton";
+import { TasksView } from "./components/MyTasks";
+import { Dashboard } from "./components/Dashboard";
 import { siteTypeLabels } from "./data/siteTypeLabels";
 import {
   AdminPage,
@@ -14,7 +16,6 @@ import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
   accessOf,
-  addDays,
   dataSource,
   isCurrentUser,
   ownerName,
@@ -46,11 +47,6 @@ const date = (value: string) =>
     timeZone: "UTC",
   });
 const isOpen = (task: Task) => task.status !== "Completed";
-const overdue = (task: Task) => isOpen(task) && task.dueDate < today();
-const dueSoon = (task: Task) =>
-  isOpen(task) &&
-  task.dueDate >= today() &&
-  task.dueDate <= addDays(today(), 7);
 // Header/dashboard date, e.g. "Mon, Mar 1, 2027".
 const todayLabel = (weekday: "short" | "long", month: "short" | "long") =>
   new Date(`${today()}T12:00:00Z`).toLocaleDateString("en-US", {
@@ -138,25 +134,6 @@ function Steps({ review = false }: { review?: boolean }) {
     </ol>
   );
 }
-function Progress({ completed, total }: { completed: number; total: number }) {
-  const percent = Math.round((completed / (total || 1)) * 100);
-  return (
-    <div className="progress-cell">
-      <div>
-        <span>
-          {completed} of {total} tasks
-        </span>
-        <strong>{percent}%</strong>
-      </div>
-      <progress
-        max={total || 1}
-        value={completed}
-        aria-label={`${completed} of ${total} tasks complete`}
-      />
-    </div>
-  );
-}
-
 export default function App({
   viewer,
   onSignOut,
@@ -281,54 +258,6 @@ export default function App({
   }
   const programName = (id: string) =>
     programs.find((p) => p.id === id)?.name ?? "New program";
-  const programRows = (
-    <div className="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>Program / start</th>
-            <th>Progress</th>
-            <th>Blocked tasks</th>
-          </tr>
-        </thead>
-        <tbody>
-          {programs.map((p) => {
-            const related = tasks.filter((t) => t.programId === p.id);
-            const done = related.filter((t) => !isOpen(t)).length;
-            const blocked = related.filter(
-              (t) => t.status === "Blocked",
-            ).length;
-            return (
-              <tr key={p.id}>
-                <td>
-                  <button
-                    className="link project-link"
-                    onClick={() => openProject(p.id)}
-                  >
-                    {p.name}
-                  </button>
-                  <small>Starts {date(p.day1)}</small>
-                </td>
-                <td>
-                  <Progress completed={done} total={related.length} />
-                </td>
-                <td>
-                  {blocked ? (
-                    <span className="badge blocked">
-                      <span className="status-dot" />
-                      {blocked} open
-                    </span>
-                  ) : (
-                    <span className="muted">None</span>
-                  )}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
   return (
     <div className={`app page-${page}`}>
       <aside className="sidebar">
@@ -391,19 +320,6 @@ export default function App({
             </button>
           )}
         </nav>
-        <div className="workspace-context muted">
-          <strong>2027 Programs</strong>
-          <p>{programs.length} active programs</p>
-          <p>
-            {dataSource === "mock"
-              ? "Mock demo · Sample data"
-              : "Data: Airtable"}
-          </p>
-          <p>Documents: Not connected</p>
-          <button className="link" onClick={onSignOut}>
-            Sign out
-          </button>
-        </div>
         <div className="user">
           <span className="avatar">
             {sampleUser.name.slice(0, 2).toUpperCase()}
@@ -413,6 +329,9 @@ export default function App({
             <p className="muted">
               {isAdmin ? "Administrator" : access} · {viewer.email}
             </p>
+            <button className="link user-signout" onClick={onSignOut}>
+              Sign out
+            </button>
           </div>
         </div>
       </aside>
@@ -535,150 +454,14 @@ export default function App({
             />
           )}
           {page === "dashboard" && (
-            <>
-              <Heading
-                title="Dashboard"
-                subtitle={`Your program readiness at a glance · ${todayLabel("long", "long")}`}
-                action={
-                  <button
-                    className="primary"
-                    onClick={() => navigate("programs")}
-                  >
-                    View all programs →
-                  </button>
-                }
-              />
-              {mine.some((t) => t.status === "Blocked") && (
-                <div className="message delay-warning">
-                  <Icon name="warning" />
-                  <span>
-                    <strong>
-                      {mine.filter((t) => t.status === "Blocked").length}{" "}
-                      blocked task needs attention.
-                    </strong>{" "}
-                    Review your assigned tasks for the next step.
-                  </span>
-                  <button className="link" onClick={() => navigate("blockers")}>
-                    Review blockers →
-                  </button>
-                </div>
-              )}
-              <div className="metrics">
-                {[
-                  ["Active programs", programs.length],
-                  ["My open tasks", mine.filter(isOpen).length],
-                  ["My overdue tasks", mine.filter(overdue).length],
-                  ["Due in next 7 days", mine.filter(dueSoon).length],
-                  [
-                    "Blocked tasks",
-                    tasks.filter((t) => t.status === "Blocked").length,
-                  ],
-                ].map(([label, count]) => (
-                  <section className="metric" key={label}>
-                    <span className="muted">{label}</span>
-                    <strong>{count}</strong>
-                  </section>
-                ))}
-              </div>
-              <div className="dashboard-columns dashboard-lists">
-                <Panel
-                  title="Active programs"
-                  action={
-                    <button
-                      className="link"
-                      onClick={() => navigate("programs")}
-                    >
-                      All Programs →
-                    </button>
-                  }
-                >
-                  {programRows}
-                </Panel>
-                <Panel
-                  title="My priority tasks"
-                  action={
-                    <button className="link" onClick={() => navigate("tasks")}>
-                      My Tasks →
-                    </button>
-                  }
-                >
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Task / program</th>
-                        <th>Due</th>
-                        <th>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {mine
-                        .filter(isOpen)
-                        .slice(0, 4)
-                        .map((t) => (
-                          <tr key={t.id}>
-                            <td>
-                              <button
-                                className="link"
-                                onClick={() => openTask(t)}
-                              >
-                                {t.name}
-                              </button>
-                              <small>{programName(t.programId)}</small>
-                            </td>
-                            <td>{date(t.dueDate)}</td>
-                            <td>
-                              <Badge>{t.status}</Badge>
-                            </td>
-                          </tr>
-                        ))}
-                    </tbody>
-                  </table>
-                </Panel>
-              </div>
-              <div className="dashboard-columns">
-                <Panel title="Recent activity">
-                  {workspaceState.history.slice(0, 4).map((event) => (
-                    <div className="activity" key={event.id}>
-                      <span className="avatar">
-                        {event.person
-                          .split(" ")
-                          .map((word) => word[0])
-                          .join("")}
-                      </span>
-                      <div>
-                        <strong>{event.event}</strong>
-                        <p>{event.detail}</p>
-                        <small>{event.person}</small>
-                      </div>
-                    </div>
-                  ))}
-                  <button className="link" onClick={() => navigate("history")}>
-                    View program history →
-                  </button>
-                </Panel>
-                <Panel title="In-app alerts">
-                  {tasks.some((t) => t.status === "Blocked") && (
-                    <div className="alert-row red">
-                      <strong>BLOCKED</strong>
-                      <span>
-                        A task needs attention before its dependent work can
-                        move forward.
-                      </span>
-                    </div>
-                  )}
-                  <div className="alert-row amber">
-                    <strong>DUE SOON</strong>
-                    <span>
-                      {mine.filter(dueSoon).length} assigned tasks due in the
-                      next 7 days.
-                    </span>
-                  </div>
-                  <button className="link" onClick={() => setShowAlerts(true)}>
-                    View alerts →
-                  </button>
-                </Panel>
-              </div>
-            </>
+            <Dashboard
+              programs={programs}
+              tasks={tasks}
+              state={workspaceState}
+              openTask={openTask}
+              openProject={openProject}
+              go={navigate}
+            />
           )}
           {page === "programs" && (
             <ProjectsPage
@@ -822,10 +605,6 @@ export default function App({
               onCreate={createProgram}
             />
           )}
-          <footer>
-            <span>NMU · Internal onboarding workspace</span>
-            <span>Mock demo · Refresh resets sample data</span>
-          </footer>
         </main>
       </div>
     </div>
@@ -941,179 +720,6 @@ function Timeline({
   );
 }
 
-function TasksView({
-  tasks,
-  programs,
-  allTasks,
-  onOpen,
-  initialProgram,
-}: {
-  tasks: Task[];
-  programs: Program[];
-  allTasks: Task[];
-  onOpen: (task: Task) => void;
-  initialProgram: string;
-}) {
-  const [tab, setTab] = useState("Open");
-  const [search, setSearch] = useState("");
-  const [program, setProgram] = useState(initialProgram);
-  const [status, setStatus] = useState("All");
-  const [due, setDue] = useState("All");
-  const tabs: Record<string, (t: Task) => boolean> = {
-    Open: isOpen,
-    Overdue: overdue,
-    "Due this week": dueSoon,
-    Completed: (t) => !isOpen(t),
-  };
-  const pName = (id: string) => programs.find((p) => p.id === id)?.name ?? "";
-  const visible = tasks.filter(
-    (t) =>
-      tabs[tab](t) &&
-      (!program || t.programId === program) &&
-      (status === "All" || status === t.status) &&
-      (due === "All" || (due === "Overdue" ? overdue(t) : dueSoon(t))) &&
-      `${t.name} ${pName(t.programId)}`
-        .toLowerCase()
-        .includes(search.toLowerCase()),
-  );
-  return (
-    <>
-      <Heading
-        title="My Tasks"
-        subtitle="Maya Chen · Your assigned tasks across all programs"
-      />
-      <div className="tabs" role="group" aria-label="Task views">
-        {Object.keys(tabs).map((name) => (
-          <button
-            key={name}
-            className={tab === name ? "active" : ""}
-            onClick={() => {
-              setTab(name);
-              setStatus("All");
-              setDue("All");
-            }}
-          >
-            {name} ({tasks.filter(tabs[name]).length})
-          </button>
-        ))}
-      </div>
-      <div className="filters">
-        <input
-          aria-label="Search tasks or programs"
-          placeholder="Search tasks or programs"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <select
-          aria-label="Program filter"
-          value={program}
-          onChange={(e) => setProgram(e.target.value)}
-        >
-          <option value="">Program: All</option>
-          {programs.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Status filter"
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-        >
-          <option value="All">Status: All</option>
-          {statuses.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
-        <select
-          aria-label="Due date filter"
-          value={due}
-          onChange={(e) => setDue(e.target.value)}
-        >
-          <option>All</option>
-          <option>Overdue</option>
-          <option>Next 7 days</option>
-        </select>
-      </div>
-      {visible.some((t) =>
-        t.dependencyIds.some(
-          (id) => allTasks.find((d) => d.id === id)?.status === "Blocked",
-        ),
-      ) && (
-        <div className="message delay-warning">
-          <Icon name="warning" />
-          <span>
-            <strong>Potential delay.</strong> An assigned task has a blocked
-            prerequisite. Its status stays unchanged until you save an update.
-          </span>
-        </div>
-      )}
-      <div className="table-scroll">
-        <table className="tasks-table">
-          <thead>
-            <tr>
-              <th>Task / program</th>
-              <th>Status</th>
-              <th>Due date</th>
-              <th>Dependency</th>
-              <th>Reminder</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map((t) => (
-              <tr key={t.id}>
-                <td>
-                  {t.name}
-                  <small>{pName(t.programId)}</small>
-                </td>
-                <td>
-                  <Badge>{t.status}</Badge>
-                </td>
-                <td className={`task-date ${overdue(t) ? "overdue-date" : ""}`}>
-                  {date(t.dueDate)}
-                  {overdue(t) && <small>Overdue</small>}
-                  {t.dueDate === today() && <small>Due today</small>}
-                </td>
-                <td>
-                  {t.dependencyIds.length
-                    ? t.dependencyIds.map((id) => {
-                        const dep = allTasks.find((item) => item.id === id);
-                        return (
-                          dep && (
-                            <div key={id}>
-                              {dep.name} · {dep.status}
-                            </div>
-                          )
-                        );
-                      })
-                    : "—"}
-                </td>
-                <td className="muted">Not connected</td>
-                <td>
-                  <button className="link" onClick={() => onOpen(t)}>
-                    Open task
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {!visible.length && (
-        <div className="message">
-          No tasks match this view. Try Open or Completed, or clear your
-          filters.
-        </div>
-      )}
-      <p className="muted">
-        Showing {visible.length} tasks · Sorted by due date ↑
-      </p>
-    </>
-  );
-}
-
 function TaskDetail({
   task,
   canEdit,
@@ -1186,19 +792,24 @@ function TaskDetail({
                 </button>
               }
             >
-              <div className="metadata">
-                <label>
-                  Owner
-                  <input
-                    readOnly
-                    value={`${ownerName(task.ownerId)}${isCurrentUser(task.ownerId) ? " (you)" : ""}`}
-                  />
-                </label>
-                <label>
-                  Due date
-                  <input readOnly value={date(task.dueDate)} />
-                </label>
-              </div>
+              <dl className="task-facts">
+                <div>
+                  <dt>Owner</dt>
+                  <dd>
+                    {ownerName(task.ownerId)}
+                    {isCurrentUser(task.ownerId) ? " (you)" : ""}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Due</dt>
+                  <dd>{date(task.dueDate)}</dd>
+                </div>
+                <div>
+                  <dt>Program</dt>
+                  <dd>{program}</dd>
+                </div>
+              </dl>
+              {task.description && <p>{task.description}</p>}
               <label>
                 Status
                 <select
@@ -1212,18 +823,12 @@ function TaskDetail({
                     <option key={s}>{s}</option>
                   ))}
                 </select>
-                <small>
-                  Available: Not Started / In Progress / Completed / Blocked
-                </small>
               </label>
-              <p>{task.description}</p>
-              <div className="message info-message">
-                <Icon name="info" />
-                <span>
-                  Task owners and admins can edit status and notes. Ownership,
-                  deadlines and dependencies are read-only in this demo.
-                </span>
-              </div>
+              {!canEdit && (
+                <p className="muted">
+                  Only the task owner or an admin can update this task.
+                </p>
+              )}
               <label>
                 Add a note
                 <textarea
@@ -1268,6 +873,10 @@ function TaskDetail({
                   <small>
                     {event.person} ·{" "}
                     {new Date(event.at).toLocaleString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                      hour: "numeric",
+                      minute: "2-digit",
                       timeZone: "America/Los_Angeles",
                     })}
                   </small>
@@ -1278,7 +887,8 @@ function TaskDetail({
           </Panel>
         </div>
         <div className="stack">
-          <Panel title="Dependencies">
+          <Panel title="Depends on">
+            {dependencies.length > 0 && (
             <table>
               <thead>
                 <tr>
@@ -1291,7 +901,7 @@ function TaskDetail({
                   <tr key={t.id}>
                     <td>
                       {t.name}
-                      <small>Owner: {ownerName(t.ownerId)}</small>
+                      <small>{ownerName(t.ownerId)}</small>
                     </td>
                     <td>
                       <Badge>{t.status}</Badge>
@@ -1300,25 +910,23 @@ function TaskDetail({
                 ))}
               </tbody>
             </table>
+            )}
             {!dependencies.length && <p className="muted">No prerequisites.</p>}
           </Panel>
-          <Panel title="Task documents">
+          <Panel title="Documents">
             {task.documentUrl && /^https?:\/\/[^/\s]+/i.test(task.documentUrl.trim()) ? (
               <a href={task.documentUrl.trim()} target="_blank" rel="noopener noreferrer">
                 Open task document ↗
               </a>
             ) : (
-              <p className="muted">No document linked to this task.</p>
+              <p className="muted">No documents linked.</p>
             )}
           </Panel>
-          <Panel title="Reminders">
-            {dataSource === "airtable" && isCurrentUser(task.ownerId) && (
+          {dataSource === "airtable" && isCurrentUser(task.ownerId) && (
+            <Panel title="Calendar">
               <TaskCalendarButton taskId={task.id} />
-            )}
-            <p className="muted">
-              Email reminders are not connected in this demo.
-            </p>
-          </Panel>
+            </Panel>
+          )}
         </div>
       </div>
     </>

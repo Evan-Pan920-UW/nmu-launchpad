@@ -1,0 +1,222 @@
+.pt {
+  overflow-x: auto;
+  padding: 4px 0;
+}
+.pt-row {
+  display: flex;
+  min-width: 720px;
+  min-height: 52px;
+  border-bottom: 1px solid #edf0f3;
+}
+.pt-axis {
+  min-height: 34px;
+  border-bottom-color: #e1e6ec;
+}
+.pt-foot {
+  min-height: 24px;
+  border-bottom: 0;
+}
+.pt-label {
+  flex: none;
+  width: 230px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 6px 16px 6px 0;
+}
+.pt-name {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  color: #14202e;
+}
+.pt-name:hover:not(:disabled) {
+  background: transparent;
+  color: var(--primary);
+  text-decoration: underline;
+}
+.pt-sub {
+  font-size: 12px;
+  color: #526172;
+}
+.pt-track {
+  position: relative;
+  flex: 1;
+  margin-right: 90px;
+}
+.pt-tick {
+  position: absolute;
+  bottom: 6px;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: #6b7785;
+  white-space: nowrap;
+}
+.pt-day1-flag {
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pt-grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid #1f6fb2;
+  opacity: 0.35;
+}
+.pt-day1 {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px dashed #14202e;
+}
+.pt-wait {
+  position: absolute;
+  top: 50%;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 2px;
+  background: #9aa5b1;
+}
+.pt-wait.blocked {
+  background: #b42318;
+}
+.pt-wait.done {
+  background: #c9d2dc;
+}
+.pt-dot {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border-radius: 3px;
+  border: 2px solid #7b8896;
+  background: #fff;
+}
+.pt-dot:hover:not(:disabled) {
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(31, 111, 178, 0.25);
+}
+.pt-dot.blocked,
+.pt-dot.blocked:hover:not(:disabled) {
+  background: #b42318;
+  border-color: #b42318;
+}
+.pt-dot.progress,
+.pt-dot.progress:hover:not(:disabled) {
+  border-color: #1f6fb2;
+  background: linear-gradient(90deg, #1f6fb2 50%, #fff 50%);
+}
+.pt-dot.done,
+.pt-dot.done:hover:not(:disabled) {
+  background: #9aa5b1;
+  border-color: #9aa5b1;
+}
+.pt-dot.late {
+  border-color: #b42318;
+}
+.pt-slack {
+  position: absolute;
+  top: 50%;
+  margin-left: 14px;
+  transform: translateY(-50%);
+  font-size: 12px;
+  color: #6b7785;
+  white-space: nowrap;
+}
+.pt-slack.tight {
+  color: #9a4a00;
+  font-weight: 600;
+}
+.pt-today {
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 700;
+  color: #1f6fb2;
+}
+.pt-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding-top: 10px;
+  font-size: 12px;
+  color: #526172;
+}
+.pt-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pt-key {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1.5px solid #7b8896;
+  box-sizing: border-box;
+}
+.pt-key.blocked {
+  background: #b42318;
+  border-color: #b42318;
+}
+.pt-key.progress {
+  border-color: #1f6fb2;
+  background: linear-gradient(90deg, #1f6fb2 50%, transparent 50%);
+}
+.pt-key.done {
+  background: #9aa5b1;
+  border-color: #9aa5b1;
+}
+.pt-key.late {
+  border-color: #b42318;
+}
+.pt-key-line {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: #9aa5b1;
+}
+.pt-key-line.blocked {
+  background: #b42318;
+}
+.pt-toggle {
+  display: inline-flex;
+  border: 1px solid #c9d2dc;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.pt-toggle button {
+  height: 30px;
+  min-height: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #526172;
+  background: #fff;
+}
+.pt-toggle button + button {
+  border-left: 1px solid #c9d2dc;
+}
+.pt-toggle button[aria-pressed="true"],
+.pt-toggle button[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--primary);
+  color: #fff;
+}
+.pt-slack {
+  z-index: 2;
+  padding: 0 4px;
+  background: #fff;
+}

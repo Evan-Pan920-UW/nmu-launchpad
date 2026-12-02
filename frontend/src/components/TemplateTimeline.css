@@ -1,0 +1,125 @@
+.tt {
+  overflow-x: auto;
+}
+.tt-warn {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #fdf1f0;
+  color: #b42318;
+  font-size: 13px;
+  font-weight: 600;
+}
+.tt-row {
+  display: flex;
+  width: 100%;
+  min-width: 620px;
+  min-height: 44px;
+  border-bottom: 1px solid #edf0f3;
+}
+.tt-axis {
+  min-height: 28px;
+  border-bottom-color: #e1e6ec;
+}
+.tt-item {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid #edf0f3;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  font-weight: 400;
+}
+.tt-item:hover:not(:disabled) {
+  background: #f6f8fa;
+}
+.tt-item.selected,
+.tt-item.selected:hover:not(:disabled) {
+  background: #eaf2fa;
+  box-shadow: inset 3px 0 0 #1f6fb2;
+}
+.tt-label {
+  flex: none;
+  width: 210px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 6px 12px;
+}
+.tt-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #14202e;
+}
+.tt-sub {
+  font-size: 12px;
+  color: #526172;
+}
+.tt-track {
+  position: relative;
+  flex: 1;
+  display: block;
+  margin-right: 16px;
+}
+.tt-tick {
+  position: absolute;
+  bottom: 6px;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: #6b7785;
+  white-space: nowrap;
+}
+.tt-day1 {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px dashed #14202e;
+}
+.tt-link {
+  position: absolute;
+  top: 50%;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 2px;
+  background: #9aa5b1;
+}
+.tt-link.broken {
+  background: #b42318;
+}
+.tt-dot {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  border-radius: 3px;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(20, 32, 46, 0.15);
+}
+.tt-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding-top: 10px;
+  font-size: 12px;
+  color: #526172;
+}
+.tt-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tt-key {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.tt-key-line {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: #9aa5b1;
+}
+.tt-key-line.broken {
+  background: #b42318;
+}

@@ -1,0 +1,343 @@
+/* Workspace-wide visual refresh. Loaded after styles.css and overrides it:
+   denser tables, quieter headings, status shown as a small mark + text. */
+
+:root {
+  --ink: #14202e;
+  --line: #e1e6ec;
+  --danger: #b42318;
+  --warn: #9a4a00;
+  --info: #1f6fb2;
+  background: #f4f6f8;
+}
+
+/* Shell */
+.sidebar {
+  gap: 20px;
+}
+.brand-logo {
+  width: 132px;
+}
+nav button {
+  min-height: 40px;
+  padding: 9px 12px;
+  border-radius: 6px;
+}
+nav button[aria-current="page"] {
+  font-weight: 600;
+}
+.user {
+  padding-top: 16px;
+}
+.user-signout {
+  margin-top: 4px;
+}
+.utility {
+  height: 52px;
+}
+main,
+.tasks-main {
+  padding: 28px 32px 40px;
+  gap: 16px;
+}
+
+/* Headings */
+h1 {
+  font-size: 24px;
+  letter-spacing: -0.3px;
+}
+.page-heading p {
+  margin-top: 4px;
+}
+.breadcrumb {
+  margin-bottom: 8px;
+}
+.panel {
+  border-color: var(--line);
+  border-radius: 8px;
+}
+.section-heading {
+  min-height: 0;
+  padding: 12px 16px;
+  border-bottom-color: var(--line);
+}
+.section-heading h2 {
+  font-size: 15px;
+}
+.panel-body {
+  padding: 16px;
+  gap: 12px;
+}
+
+/* Tabs + filters */
+.tabs {
+  gap: 4px;
+  border-bottom-color: var(--line);
+}
+.tabs button {
+  padding: 10px 12px;
+  font-size: 14px;
+}
+.tabs .active {
+  font-weight: 600;
+}
+.filters {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.filters > input {
+  flex: 0 1 300px;
+  min-width: 180px;
+}
+.filters input,
+.filters select {
+  height: 36px;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 14px;
+  border-radius: 6px;
+}
+@media (max-width: 1200px) {
+  .filters input {
+    flex-basis: 300px;
+  }
+}
+
+/* Tables */
+.table-scroll {
+  border-color: var(--line);
+  border-radius: 8px;
+}
+table {
+  font-size: 14px;
+}
+th {
+  padding: 9px 16px;
+  font-weight: 600;
+  background: #f8fafb;
+  border-bottom-color: var(--line);
+}
+td {
+  height: 48px;
+  padding: 8px 16px;
+  color: var(--ink);
+  border-bottom-color: var(--line);
+}
+td small {
+  margin-top: 1px;
+  font-size: 13px;
+}
+tbody tr:hover td {
+  background: #f8fafb;
+}
+td .link {
+  font-size: 14px;
+}
+
+/* Status: small square mark + coloured text, no pill */
+.badge,
+.badge.blocked,
+.badge.progress,
+.badge.completed,
+.badge.overdue,
+.badge.draft,
+.badge.neutral {
+  gap: 7px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+}
+.badge {
+  color: var(--ink);
+}
+.badge .status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1.5px solid #7b8896;
+  background: transparent;
+  box-sizing: border-box;
+}
+.badge.blocked {
+  color: var(--danger);
+  font-weight: 600;
+}
+.badge.blocked .status-dot {
+  background: var(--danger);
+  border-color: var(--danger);
+}
+.badge.progress {
+  color: var(--info);
+}
+.badge.progress .status-dot {
+  border-color: var(--info);
+  background: linear-gradient(90deg, var(--info) 50%, transparent 50%);
+}
+.badge.completed {
+  color: #526172;
+}
+.badge.completed .status-dot {
+  background: #7b8896;
+}
+.badge.overdue {
+  color: var(--warn);
+  font-weight: 600;
+}
+.badge.overdue .status-dot {
+  border-color: var(--warn);
+}
+.badge.draft {
+  color: #5b34c7;
+}
+
+/* Messages stay for real feedback (errors, saves) */
+.message {
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+/* Program page facts row */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 20px;
+  min-width: 140px;
+}
+.fact + .fact {
+  border-left: 1px solid var(--line);
+}
+.fact > span:first-child {
+  font-size: 12px;
+  color: var(--muted);
+}
+.fact strong {
+  font-size: 15px;
+}
+.fact .link {
+  font-size: 13px;
+}
+.fact-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fact-progress progress {
+  width: 120px;
+}
+.day1-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.day1-form label {
+  font-size: 12px;
+}
+.day1-form input {
+  height: 36px;
+}
+.danger-text {
+  color: var(--danger);
+}
+.program-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (min-width: 1200px) {
+  .program-columns {
+    grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+  }
+}
+
+/* Task detail facts */
+.task-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin: 0;
+}
+.task-facts dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.task-facts dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Program page: keep the task table readable before notes move beside it */
+.page-project td {
+  white-space: nowrap;
+}
+.page-project td:first-child,
+.page-project td:last-child {
+  white-space: normal;
+}
+@media (min-width: 1200px) {
+  .program-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 1600px) {
+  .program-columns {
+    grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+  }
+}
+
+/* Let status-bar tooltips escape the programs table on desktop */
+@media (min-width: 1000px) {
+  .page-programs .table-scroll {
+    overflow: visible;
+  }
+}
+
+/* Neutral status (Not started, Active, Invited, Mock data…) as a filled grey mark,
+   so it never reads as an unticked checkbox */
+.badge.neutral .status-dot,
+.badge:not(.blocked):not(.progress):not(.completed):not(.overdue):not(.draft) .status-dot {
+  border: 0;
+  background: #c9d2dc;
+}
+
+/* Admin settings */
+.admin-meta {
+  align-self: center;
+  font-size: 13px;
+}
+.admin-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (min-width: 1100px) {
+  .admin-split {
+    grid-template-columns: minmax(0, 1.5fr) minmax(340px, 1fr);
+  }
+}
+.conn-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 24px;
+  margin: 0;
+  font-size: 14px;
+}
+.conn-list div {
+  display: contents;
+}
+.conn-list dd {
+  margin: 0;
+}
