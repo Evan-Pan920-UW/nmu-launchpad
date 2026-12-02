@@ -1,0 +1,127 @@
+.bi {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.bi h2 {
+  font-size: 15px;
+  margin: 8px 0 0;
+}
+.bi-card {
+  background: #fff;
+  border: 1px solid #e1e6ec;
+  border-radius: 8px;
+  padding: 14px 16px 16px;
+}
+.bi-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+}
+.bi-pool {
+  font-size: 14px;
+  font-weight: 700;
+}
+.bi-meta {
+  font-size: 13px;
+  color: #526172;
+}
+.bi-right {
+  margin-left: auto;
+}
+.bi-chain {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 4px;
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+}
+.bi-chain li {
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 190px;
+}
+.bi-chain li:first-child {
+  flex: 1 1 0;
+}
+.bi-arrow {
+  flex: none;
+  position: relative;
+  width: 28px;
+  height: 2px;
+  margin: 0 4px;
+  background: #9aa5b1;
+}
+.bi-arrow::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  top: -4px;
+  border: 5px solid transparent;
+  border-left: 6px solid #9aa5b1;
+  border-right: 0;
+}
+.bi-node {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 10px 12px;
+  border: 1px solid #e1e6ec;
+  border-radius: 6px;
+  background: #f8fafb;
+  text-align: left;
+  font-weight: 400;
+  align-self: stretch;
+}
+.bi-node:hover:not(:disabled) {
+  background: #eef2f5;
+}
+.bi-node.blocked {
+  border-color: #f1b8b2;
+  background: #fdf1f0;
+}
+.bi-node.blocked:hover:not(:disabled) {
+  background: #fbe5e3;
+}
+.bi-node.risk {
+  border-color: #f2cf9f;
+  background: #fff8ee;
+}
+.bi-node-top {
+  font-size: 12px;
+  font-weight: 700;
+  color: #526172;
+}
+.bi-node.blocked .bi-node-top {
+  color: #b42318;
+}
+.bi-node.risk .bi-node-top {
+  color: #9a4a00;
+}
+.bi-node-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #14202e;
+}
+.bi-node-sub {
+  font-size: 12px;
+  color: #526172;
+}
+.bi-goal {
+  flex: none;
+  min-width: 110px;
+  background: #fff;
+  border-style: dashed;
+  border-color: #14202e;
+}
+.bi-chain li:last-child {
+  flex: none;
+  min-width: 0;
+}

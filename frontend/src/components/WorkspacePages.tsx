@@ -1,4 +1,8 @@
 import { DriveDocumentPicker } from "./DriveDocumentPicker";
+import { BlockerImpact } from "./BlockerImpact";
+import { ProgramTimeline } from "./ProgramTimeline";
+import { TemplateTimeline } from "./TemplateTimeline";
+import { StatusBar } from "./viz";
 import { siteTypeLabels } from "../data/siteTypeLabels";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -60,14 +64,14 @@ function Title({
   action,
 }: {
   title: string;
-  description: string;
+  description?: string;
   action?: ReactNode;
 }) {
   return (
     <header className="page-heading">
       <div>
         <h1>{title}</h1>
-        <p className="muted">{description}</p>
+        {description && <p className="muted">{description}</p>}
       </div>
       {action}
     </header>
@@ -139,7 +143,6 @@ export function ProjectsPage({
     <>
       <Title
         title="All Programs"
-        description="Track program readiness across all sites."
         action={create && (
           <button className="primary" onClick={create}>
             Create program
@@ -222,7 +225,6 @@ export function ProjectsPage({
                 "Start date",
                 "Progress",
                 "Blocked",
-                "Action",
               ].map((title) => (
                 <th key={title}>{title}</th>
               ))}
@@ -233,9 +235,6 @@ export function ProjectsPage({
               const related = tasks.filter(
                 (task) => task.programId === program.id,
               );
-              const done = related.filter(
-                (task) => task.status === "Completed",
-              ).length;
               const blocked = related.filter(
                 (task) => task.status === "Blocked",
               ).length;
@@ -253,16 +252,7 @@ export function ProjectsPage({
                   <td>{siteTypeLabels[program.siteType]}</td>
                   <td>{date(program.day1)}</td>
                   <td>
-                    <div className="progress-cell">
-                      <small>
-                        {done} of {related.length} tasks
-                      </small>
-                      <progress
-                        aria-label={`${program.name} progress`}
-                        value={done}
-                        max={related.length || 1}
-                      />
-                    </div>
+                    <StatusBar tasks={related} label={program.name} />
                   </td>
                   <td>
                     {blocked ? (
@@ -271,14 +261,6 @@ export function ProjectsPage({
                       "—"
                     )}
                   </td>
-                  <td>
-                    <button
-                      className="link"
-                      onClick={() => openProject(program.id)}
-                    >
-                      View program →
-                    </button>
-                  </td>
                 </tr>
               );
             })}
@@ -286,8 +268,9 @@ export function ProjectsPage({
         </table>
         {!visible.length && <Empty>No programs match this view.</Empty>}
       </div>
+      {visible.length > 8 && (
       <div className="pagination">
-        <span>{visible.length} programs · Sorted by start date ↑</span>
+        <span>{visible.length} programs</span>
         <div className="actions">
           <button disabled={!current} onClick={() => setPage(current - 1)}>
             ← Previous
@@ -303,6 +286,7 @@ export function ProjectsPage({
           </button>
         </div>
       </div>
+      )}
     </>
   );
 }
@@ -420,7 +404,6 @@ export function HistoryPage({
     <>
       <Title
         title="Program History"
-        description="A timestamped record of onboarding changes across your programs."
       />
       <div className="filters">
         <input
@@ -475,15 +458,12 @@ export function HistoryPage({
           <option value="30">Last 30 days</option>
         </select>
       </div>
-      <p className="message">
-        Read-only demo audit trail. Changes made during this session appear
-        first. All times Pacific.
-      </p>
       <HistoryTable
         events={visible.slice(current * 8, current * 8 + 8)}
         programs={programs}
         tasks={tasks}
       />
+      {visible.length > 8 && (
       <div className="pagination">
         <span>
           {visible.length ? current * 8 + 1 : 0}–
@@ -505,6 +485,7 @@ export function HistoryPage({
           </button>
         </div>
       </div>
+      )}
     </>
   );
 }
@@ -571,18 +552,6 @@ export function BlockersPage({
         .includes(search.toLowerCase())
     );
   });
-  const blockedIds = new Set(
-    tasks.filter((task) => task.status === "Blocked").map((task) => task.id),
-  );
-  function impacted(task: Task, seen = new Set<string>()): boolean {
-    if (seen.has(task.id)) return false;
-    seen.add(task.id);
-    return task.dependencyIds.some(
-      (id) =>
-        blockedIds.has(id) ||
-        !!tasks.find((other) => other.id === id && impacted(other, seen)),
-    );
-  }
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
@@ -615,7 +584,6 @@ export function BlockersPage({
     <>
       <Title
         title="Task Blockers"
-        description="Track delays and help your team move programs forward."
         action={
           reportable.length > 0 && (
             <button
@@ -777,52 +745,12 @@ export function BlockersPage({
         </table>
         {!visible.length && <Empty>No blockers match this view.</Empty>}
       </div>
-      <Card title="Downstream tasks to watch">
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Dependent task</th>
-                <th>Prerequisite</th>
-                <th>Current status</th>
-                <th>Due</th>
-                <th>Warning</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tasks
-                .filter((task) => task.status !== "Completed" && impacted(task))
-                .map((task) => (
-                  <tr key={task.id}>
-                    <td>
-                      <button className="link" onClick={() => openTask(task)}>
-                        {task.name}
-                      </button>
-                    </td>
-                    <td>
-                      {task.dependencyIds
-                        .map(
-                          (id) => tasks.find((other) => other.id === id)?.name,
-                        )
-                        .join(", ")}
-                    </td>
-                    <td>
-                      <StatusBadge status={task.status} />
-                    </td>
-                    <td>{date(task.dueDate)}</td>
-                    <td>
-                      <span className="badge overdue">Potential delay</span>
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="muted">
-          Warnings are informational. Resolving a blocker does not complete
-          dependent tasks.
-        </p>
-      </Card>
+      <BlockerImpact
+        blockers={state.blockers}
+        tasks={tasks}
+        programs={programs}
+        openTask={openTask}
+      />
       {modal && (
         <Modal
           title={modal === "report" ? "Report a blocker" : "Resolve blocker"}
@@ -1020,6 +948,7 @@ export function ProjectPage({
   const related = tasks.filter((task) => task.programId === program.id);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [taskView, setTaskView] = useState<"timeline" | "list">("timeline");
   const visible = related.filter(
     (task) =>
       (!status || task.status === status) &&
@@ -1032,81 +961,111 @@ export function ProjectPage({
       </button>
       <Title
         title={program.name}
-        description={`${program.location} · ${siteTypeLabels[program.siteType]} · Starts ${date(program.day1)}`}
+        description={`${program.location} · ${siteTypeLabels[program.siteType]}`}
       />
-      <div className="detail-columns">
-        <Card title="Program overview">
-          <p>Start: {date(program.day1)} · Coordinator: Maya Chen</p>
-          {editDay1 && newDay1 === null && (
-            <button onClick={() => setNewDay1(program.day1)}>Edit Day 1</button>
-          )}
-          {editDay1 && newDay1 !== null && (
-            <form onSubmit={async (event) => {
-              event.preventDefault();
-              setSavingDay1(true);
-              try {
-                if (await run(() => editDay1(newDay1), "Program start date updated.")) {
-                  setNewDay1(null);
+      <div className="facts">
+        <div className="fact">
+          <span>Day 1</span>
+          {newDay1 === null ? (
+            <strong>
+              {date(program.day1)}{" "}
+              {editDay1 && (
+                <button className="link" onClick={() => setNewDay1(program.day1)}>
+                  Edit
+                </button>
+              )}
+            </strong>
+          ) : (
+            <form
+              className="day1-form"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                if (!editDay1) return;
+                setSavingDay1(true);
+                try {
+                  if (await run(() => editDay1(newDay1), "Program start date updated.")) {
+                    setNewDay1(null);
+                  }
+                } finally {
+                  setSavingDay1(false);
                 }
-              } finally {
-                setSavingDay1(false);
-              }
-            }}>
-              <label>
-                Program start date (Day 1)
-                <input type="date" required value={newDay1} onChange={(event) => setNewDay1(event.target.value)} />
-              </label>
-              <p>Adjust existing deadlines separately in Assignments &amp; deadlines.</p>
-              <button type="submit" disabled={savingDay1 || !newDay1 || newDay1 === program.day1}>Save Day 1</button>
-              <button type="button" disabled={savingDay1} onClick={() => setNewDay1(null)}>Cancel</button>
+              }}
+            >
+              <input
+                type="date"
+                aria-label="Program start date (Day 1)"
+                required
+                value={newDay1}
+                onChange={(event) => setNewDay1(event.target.value)}
+              />
+              <button type="submit" className="primary" disabled={savingDay1 || !newDay1 || newDay1 === program.day1}>
+                Save
+              </button>
+              <button type="button" disabled={savingDay1} onClick={() => setNewDay1(null)}>
+                Cancel
+              </button>
             </form>
           )}
-          <p>
-            {related.filter((task) => task.status === "Completed").length} of{" "}
-            {related.length} tasks complete ·{" "}
-            {Math.round(
-              (related.filter((task) => task.status === "Completed").length /
-                (related.length || 1)) *
-                100,
-            )}
-            %
-          </p>
-        </Card>
-        <Card title="Readiness">
-          <div className="actions">
-            <StatusBadge
-              status={
-                related.some((task) => task.status === "Blocked")
-                  ? "Blocked"
-                  : related.every((task) => task.status === "Completed")
-                    ? "Completed"
-                    : "In Progress"
-              }
+        </div>
+        <div className="fact">
+          <span>Coordinator</span>
+          <strong>Maya Chen</strong>
+        </div>
+        <div className="fact">
+          <span>Progress</span>
+          <div className="fact-progress">
+            <strong>
+              {related.filter((task) => task.status === "Completed").length}/{related.length}
+            </strong>
+            <progress
+              aria-label={`${program.name} progress`}
+              value={related.filter((task) => task.status === "Completed").length}
+              max={related.length || 1}
             />
-            {related.some((task) => task.status === "Blocked") && (
-              <span className="badge overdue">Potential delay</span>
-            )}
           </div>
-          <p className="muted">
-            {related.filter((task) => task.status === "Blocked").length} open
-            blockers ·{" "}
-            {
-              related.filter(
-                (task) =>
-                  task.status !== "Completed" && task.dueDate < today(),
-              ).length
-            }{" "}
-            overdue tasks
-          </p>
-        </Card>
+        </div>
+        <div className="fact">
+          <span>Blocked</span>
+          <strong className={related.some((task) => task.status === "Blocked") ? "danger-text" : ""}>
+            {related.filter((task) => task.status === "Blocked").length}
+          </strong>
+        </div>
+        <div className="fact">
+          <span>Overdue</span>
+          <strong
+            className={
+              related.some((task) => task.status !== "Completed" && task.dueDate < today())
+                ? "danger-text"
+                : ""
+            }
+          >
+            {related.filter((task) => task.status !== "Completed" && task.dueDate < today()).length}
+          </strong>
+        </div>
       </div>
-      {related.some((task) => task.status === "Blocked") && (
-        <p className="message delay-warning">
-          A blocked prerequisite adds a potential-delay warning. Dependent task
-          statuses stay unchanged.
-        </p>
-      )}
-      <Card title="Task timeline">
+      <div className="program-columns">
+      <Card
+        title="Tasks"
+        action={
+          <div className="pt-toggle" role="group" aria-label="Task view">
+            <button aria-pressed={taskView === "timeline"} onClick={() => setTaskView("timeline")}>
+              Timeline
+            </button>
+            <button aria-pressed={taskView === "list"} onClick={() => setTaskView("list")}>
+              List
+            </button>
+          </div>
+        }
+      >
+        {taskView === "timeline" ? (
+          <ProgramTimeline
+            tasks={related}
+            allTasks={tasks}
+            day1={program.day1}
+            openTask={openTask}
+          />
+        ) : (
+          <>
         <div className="filters">
           <input
             aria-label="Search program tasks"
@@ -1160,12 +1119,12 @@ export function ProjectPage({
           </table>
           {!visible.length && <Empty>No tasks match these filters.</Empty>}
         </div>
+          </>
+        )}
       </Card>
-      <div className="detail-columns">
-        <Card title="Documents · Google Drive">
-          <p className="muted">
-            No documents connected. Your team will link the program folder here.
-          </p>
+      <div className="stack">
+        <Card title="Documents">
+          <p className="muted">No documents linked.</p>
         </Card>
         <Card
           title="Program notes"
@@ -1226,8 +1185,8 @@ export function ProjectPage({
               </div>
             </form>
           )}
-          <small>Notes are timestamped in Program History.</small>
         </Card>
+      </div>
       </div>
       <Card title="Recent program history">
         <HistoryTable
@@ -1264,6 +1223,7 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
   const [inviteError, setInviteError] = useState("");
   const [busy, setBusy] = useState(false);
   const [previewEmail, setPreviewEmail] = useState(false);
+  const [templateView, setTemplateView] = useState<"timeline" | "list">("timeline");
   const rows = draft.templates[siteType];
   const template = rows.find((row) => row.id === templateId) ?? rows[0];
   const related = tasks.filter((task) => task.programId === programId);
@@ -1306,15 +1266,7 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
   }
   return (
     <>
-      <Title
-        title="Admin Settings"
-        description="Manage templates, assignments, team access and notifications."
-        action={<span className="badge draft">Admin preview · Mock only</span>}
-      />
-      <p className="message">
-        You are previewing admin controls as Sam Patel. This demo switch does
-        not grant real permissions. Email and connections are simulated.
-      </p>
+      <Title title="Admin Settings" />
       {calendarWarning && <p role="status">{calendarWarning}</p>}
       <div className="tabs">
         {[
@@ -1346,8 +1298,8 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
               <option value="YMCA">{siteTypeLabels.YMCA}</option>
               <option value="Non-YMCA">{siteTypeLabels["Non-YMCA"]}</option>
             </select>
-            <span className="badge draft">
-              {rows.length} tasks · v{draft.templateVersions[siteType] ?? 1}
+            <span className="muted admin-meta">
+              {rows.length} tasks · version {draft.templateVersions[siteType] ?? 1}
             </span>
             <button
               onClick={() => {
@@ -1375,8 +1327,27 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
               + Add template task
             </button>
           </div>
-          <div className="detail-columns">
-            <Card title={`${siteTypeLabels[siteType]} onboarding tasks`}>
+          <div className="admin-split">
+            <Card
+              title={`${siteTypeLabels[siteType]} tasks`}
+              action={
+                <div className="pt-toggle" role="group" aria-label="Template view">
+                  <button aria-pressed={templateView === "timeline"} onClick={() => setTemplateView("timeline")}>
+                    Timeline
+                  </button>
+                  <button aria-pressed={templateView === "list"} onClick={() => setTemplateView("list")}>
+                    List
+                  </button>
+                </div>
+              }
+            >
+              {templateView === "timeline" ? (
+                <TemplateTimeline
+                  rows={rows}
+                  selectedId={template.id}
+                  onSelect={setTemplateId}
+                />
+              ) : (
               <div className="table-scroll">
                 <table>
                   <thead>
@@ -1412,10 +1383,7 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
                   </tbody>
                 </table>
               </div>
-              <p className="muted">
-                Template changes apply to newly created programs. Existing
-                program tasks keep their current values.
-              </p>
+              )}
             </Card>
             <Card title={`Edit task: ${template.name}`}>
               <label>
@@ -1442,7 +1410,7 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
                 </select>
               </label>
               <label>
-                Days relative to program start
+                Due (days from Day 1, negative = before)
                 <input
                   type="number"
                   value={template.days}
@@ -1450,7 +1418,6 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
                     editTemplate({ days: Number(e.target.value) })
                   }
                 />
-                <small>Negative values are before Day 1.</small>
               </label>
               <label>
                 Prerequisite
@@ -1521,6 +1488,7 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
                   Remove task
                 </button>
               </div>
+              <small>Applies to programs created after you save.</small>
             </Card>
           </div>
         </>
@@ -1586,10 +1554,6 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
                       ))}
                   </tbody>
                 </table>
-                <small>
-                  Change default role owners in Users & roles. Per-task
-                  overrides are edited here.
-                </small>
               </Card>
               <Card title="Task overrides">
                 <table>
@@ -1707,10 +1671,6 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
                       }
                     />
                   </label>
-                  <p className="message">
-                    Previous and new values are logged. Dependent task statuses
-                    stay unchanged.
-                  </p>
                   <div className="actions">
                     <button className="primary" disabled={busy}>
                       Save & notify owner
@@ -1821,10 +1781,6 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
                   ))}
                 </tbody>
               </table>
-              <small>
-                Permission rules shown for review. Real authentication and
-                access enforcement require backend support.
-              </small>
             </Card>
             <Card title={`Manage access: ${selectedUser.name}`}>
               <label>
@@ -1907,10 +1863,7 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
                   ))}
                 </fieldset>
               )}
-              <p className="message">
-                Partner access applies only to explicitly shared tasks. Google
-                Drive permissions must be granted separately.
-              </p>
+              <small>Google Drive permissions are granted separately in Drive.</small>
               <div className="actions">
                 <button
                   className="primary"
@@ -1934,10 +1887,6 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
                   Revoke access
                 </button>
               </div>
-              <small>
-                Save changes to apply the demo access state. Invitations do not
-                send real email.
-              </small>
             </Card>
           </div>
         </>
@@ -2010,11 +1959,6 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
                   </select>
                 </label>
               </div>
-              <p className="muted">
-                Task changes notify immediately. Completed tasks do not receive
-                deadline reminders. Delivery is simulated until the email
-                backend is connected.
-              </p>
               <div className="actions">
                 <button
                   className="primary"
@@ -2028,36 +1972,31 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
                 </button>
               </div>
             </Card>
-            <Card title="Example in-app alerts">
-              <div className="message">
-                Deadline approaching · Sign site agreement is due today.
-              </div>
-              <div className="message delay-warning">
-                Potential delay · Confirm insurance is blocked.
-              </div>
-            </Card>
           </div>
           <div className="stack">
-            <Card title="Airtable · System of record">
-              <StatusBadge
-                status={dataSource === "mock" ? "Mock data" : "API mode"}
-              />
-              <p>
-                Programs, tasks, roles and dependencies use Sahra’s data
-                adapter.
-              </p>
-              <p className="muted">
-                Admin settings and blocker reporting are mock-only until their
-                backend endpoints are added. Credentials are configured on the
-                server.
-              </p>
-            </Card>
-            <Card title="Google Drive · Documents">
-              <StatusBadge status="Not connected" />
-              <p>Folder convention: NMU / 2027 / [Program name]</p>
-              <p className="muted">
-                Document links and permissions will be configured with the team.
-              </p>
+            <Card title="Connections">
+              <dl className="conn-list">
+                <div>
+                  <dt>Airtable</dt>
+                  <dd>
+                    <StatusBadge
+                      status={dataSource === "mock" ? "Sample data" : "Connected"}
+                    />
+                  </dd>
+                </div>
+                <div>
+                  <dt>Google Drive</dt>
+                  <dd>
+                    <StatusBadge status="Not connected" />
+                  </dd>
+                </div>
+                <div>
+                  <dt>Email delivery</dt>
+                  <dd>
+                    <StatusBadge status="Not connected" />
+                  </dd>
+                </div>
+              </dl>
             </Card>
           </div>
         </div>
@@ -2074,7 +2013,7 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
         </div>
       )}
       {invite && (
-        <Modal title="Invite user · Demo" close={() => setInvite(false)}>
+        <Modal title="Invite user" close={() => setInvite(false)}>
           <form
             className="stack"
             onSubmit={(e) => {
@@ -2124,10 +2063,6 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
                 <option>Admin</option>
               </select>
             </label>
-            <p className="muted">
-              Adds a draft invitation. Save settings to keep it for this
-              session. No email is sent.
-            </p>
             <button className="primary">Add invitation</button>
             {inviteError && (
               <p className="message error" role="alert">
@@ -2139,19 +2074,15 @@ export function AdminPage({ settings, programs, tasks, run }: AdminProps) {
       )}
       {previewEmail && (
         <Modal
-          title="Email preview · Not sent"
+          title="Email preview"
           close={() => setPreviewEmail(false)}
         >
           <div className="stack">
             <small>To: Maya Chen · maya@example.org</small>
             <h2>Reminder: Sign site agreement is due today</h2>
             <p>
-              hi maya, your task for Tacoma Community Pool is due today. please
-              review the task and update your progress.
-            </p>
-            <p className="message">
-              This is a preview of the notification format. Email delivery is
-              not connected.
+              Hi Maya, your task Sign site agreement for Tacoma Community Pool
+              is due today. Open the task to update its status.
             </p>
           </div>
         </Modal>
