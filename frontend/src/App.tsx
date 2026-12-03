@@ -366,6 +366,7 @@ export default function App({
               tasks={tasks}
               run={run}
               openTask={openTask}
+              reporterName={workspaceState.settings.users.find((user) => user.email.toLowerCase() === viewer.email.toLowerCase())?.name || viewer.email}
               canEditTask={isPartner ? () => false : canEditTask}
             />
           )}

@@ -495,6 +495,7 @@ export function BlockersPage({
   tasks,
   run,
   openTask,
+  reporterName,
   canEditTask,
 }: {
   state: WorkspaceState;
@@ -503,6 +504,7 @@ export function BlockersPage({
   run: (action: () => Promise<unknown>, message: string) => Promise<boolean>;
   openTask: (task: Task) => void;
   // Blockers can be reported or resolved only by the task owner or an admin (enforced by the server too).
+  reporterName: string;
   canEditTask: (task: Task) => boolean;
 }) {
   const reportable = tasks.filter(
@@ -808,7 +810,7 @@ export function BlockersPage({
                   </label>
                   <label>
                     Reported by
-                    <input readOnly value="Maya Chen" />
+                    <input readOnly value={reporterName} />
                   </label>
                 </div>
                 <label>
