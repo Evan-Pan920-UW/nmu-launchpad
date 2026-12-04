@@ -2,6 +2,7 @@ import { addDays, isCurrentUser, ownerName, today } from "../data/demo";
 import type { Program, Task } from "../data/demo";
 import type { WorkspaceState } from "../data/workspace";
 import { poolColor } from "./viz";
+import { useTimelineTicks } from "./useTimelineTicks";
 import "./Dashboard.css";
 
 // Coordinator overview: what needs attention now, what is coming up, who is
@@ -135,8 +136,7 @@ export function Dashboard({
   const span = Math.max(1, (toTime(end) - toTime(start)) / 86400000);
   const pos = (d: string) =>
     `${Math.min(100, Math.max(0, ((toTime(d) - toTime(start)) / 86400000 / span) * 100))}%`;
-  const ticks: string[] = [];
-  for (let d = start; d <= end; d = addDays(d, 7)) ticks.push(d);
+  const { axisTrack, ticks } = useTimelineTicks(start, end, span);
 
   const stats: { label: string; value: number; tone: string; to: Target }[] = [
     { label: "My open tasks", value: mine.length, tone: "", to: "tasks" },
@@ -316,7 +316,7 @@ export function Dashboard({
         <div className="db-tl">
           <div className="db-tl-axis">
             <span className="db-tl-label-col" />
-            <div className="db-tl-track">
+            <div className="db-tl-track" ref={axisTrack}>
               {ticks.map((d) => (
                 <span key={d} className="db-tl-tick" style={{ left: pos(d) }}>
                   {fmt(d)}
