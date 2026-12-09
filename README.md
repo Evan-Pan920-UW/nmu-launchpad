@@ -77,3 +77,22 @@ npm run build:firebase
 ```
 
 The tests cover role permissions, task ownership, blockers and history, timeline calculations, and Calendar sync behavior. See the [developer guide](docs/development.md) for source entry points and troubleshooting.
+
+### Test Airtable base
+
+For a test deployment, use a separate copy of the base that holds only fictional test data. Don't seed the clean base that goes to the sponsor.
+
+1. In Airtable, duplicate NMU's base with **Duplicate records** unchecked.
+2. Give your Airtable token access to the new base, with the `data.records:write` and `schema.bases:read` scopes.
+3. From `frontend/`, run `AIRTABLE_BASE_ID=appYOURNEWBASE npm run airtable:seed`. The token comes from `AIRTABLE_TOKEN` in the environment or `frontend/.env.local`. Never commit either value.
+
+The script first checks that the base has all 13 tables and fields the app uses. It refuses to write if any of those tables already has records, so it can't change a live base. Don't run `npm run airtable:setup` on the copy first, because that adds records.
+
+It creates the following, with dates counted from the day it runs:
+
+- three test users: `admin.test@example.com`, `staff.test@example.com` and `partner.test@example.com`
+- a sample YMCA template and a sample Non-YMCA template
+- three fake programs with tasks that are done, in progress, overdue and blocked
+- one blocker, plus notes and history entries
+
+To sign in as a test user, create a Firebase account with the same email.
